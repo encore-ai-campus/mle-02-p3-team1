@@ -1,9 +1,9 @@
-{"finding_id": "DEC_001_F01", "doc_id": "DEC_001", "requirement_id": "R06", "role": "위반", "fact_refs": ["F01"], "judgment_refs": ["S09"], "summary": "동의·공개·통지 누락", "status": "pending"}
-{"finding_id": "DEC_001_F02", "doc_id": "DEC_001", "requirement_id": "R11", "role": "위반 소지", "fact_refs": ["S12"], "judgment_refs": ["S10"], "summary": "프롬프트 학습 활용과 목적 외 이용 소지", "status": "pending"}
-{"finding_id": "DEC_003_F01", "doc_id": "DEC_003", "requirement_id": "R06", "role": "위반", "fact_refs": ["F03"], "judgment_refs": ["S14"], "summary": "해외 지급 위탁 관련 동의·기재 누락", "status": "pending"}
-{"finding_id": "DEC_004_F01", "doc_id": "DEC_004", "requirement_id": "R06", "role": "위반", "fact_refs": ["F04"], "judgment_refs": ["S20"], "summary": "해외 처리위탁·보관 사실 미공개", "status": "pending"}
-{"finding_id": "DEC_005_F01", "doc_id": "DEC_005", "requirement_id": "R06", "role": "위반", "fact_refs": ["F05"], "judgment_refs": ["S25"], "summary": "구매 시 국외이전 별도 동의 누락", "status": "pending"}
-{"finding_id": "DEC_016_F01", "doc_id": "DEC_016", "requirement_id": "R11", "role": "위반 소지", "fact_refs": ["F16", "B16"], "judgment_refs": ["S33"], "summary": "학습 전 고유식별정보 등 보호조치 부족 소지. 실제 포함은 미입증", "status": "pending"}
-{"finding_id": "DEC_017_F01", "doc_id": "DEC_017", "requirement_id": "R06", "role": "위반", "fact_refs": ["F17"], "judgment_refs": ["S37"], "summary": "해외 처리위탁에 대한 공개·통지 누락", "status": "pending"}
-{"finding_id": "DEC_017_F02", "doc_id": "DEC_017", "requirement_id": "R11", "role": "위반 소지", "fact_refs": ["S41", "F17A"], "judgment_refs": ["S42", "S38"], "summary": "통화 학습자료 비식별 처리 부족과 사생활 침해 최소화 원칙 위반 소지", "status": "pending"}
-{"finding_id": "DEC_021_F01", "doc_id": "DEC_021", "requirement_id": "R11", "role": "위반", "fact_refs": ["F21"], "judgment_refs": ["S44"], "summary": "수집 목적 외로 카카오톡 대화문장을 이루다 학습·운영에 이용", "status": "pending"}
+{"finding_id": "DEC_001_F01", "doc_id": "DEC_001", "requirement_id": "R06", "role": "위반", "fact_refs": ["F01"], "judgment_refs": ["S09"], "summary": "동의·공개·통지 누락", "status": "verified"}
+{"finding_id": "DEC_001_F02", "doc_id": "DEC_001", "requirement_id": "R11", "role": "위반 소지", "fact_refs": ["S12"], "judgment_refs": ["S10"], "summary": "프롬프트 학습 활용과 목적 외 이용 소지", "status": "verified"}
+{"finding_id": "DEC_003_F01", "doc_id": "DEC_003", "requirement_id": "R06", "role": "위반", "fact_refs": ["F03"], "judgment_refs": ["S14"], "summary": "해외 지급 위탁 관련 동의·기재 누락", "status": "verified"}
+{"finding_id": "DEC_004_F01", "doc_id": "DEC_004", "requirement_id": "R06", "role": "위반", "fact_refs": ["F04"], "judgment_refs": ["S20"], "summary": "해외 처리위탁·보관 사실 미공개", "status": "verified"}
+{"finding_id": "DEC_005_F01", "doc_id": "DEC_005", "requirement_id": "R06", "role": "위반", "fact_refs": ["F05"], "judgment_refs": ["S25"], "summary": "구매 시 국외이전 별도 동의 누락", "status": "verified"}
+{"finding_id": "DEC_016_F01", "doc_id": "DEC_016", "requirement_id": "R11", "role": "위반 소지", "fact_refs": ["F16", "B16"], "judgment_refs": ["S33"], "summary": "학습 전 고유식별정보 등 보호조치 부족 소지. 실제 포함은 미입증", "status": "verified"}
+{"finding_id": "DEC_017_F01", "doc_id": "DEC_017", "requirement_id": "R06", "role": "위반", "fact_refs": ["F17"], "judgment_refs": ["S37"], "summary": "해외 처리위탁에 대한 공개·통지 누락", "status": "verified"}
+{"finding_id": "DEC_017_F02", "doc_id": "DEC_017", "requirement_id": "R11", "role": "위반 소지", "fact_refs": ["S41", "F17A"], "judgment_refs": ["S42", "S38"], "summary": "통화 학습자료 비식별 처리 부족과 사생활 침해 최소화 원칙 위반 소지", "status": "verified"}
+{"finding_id": "DEC_021_F01", "doc_id": "DEC_021", "requirement_id": "R11", "role": "위반", "fact_refs": ["F21"], "judgment_refs": ["S44"], "summary": "수집 목적 외로 카카오톡 대화문장을 이루다 학습·운영에 이용", "status": "verified"}
