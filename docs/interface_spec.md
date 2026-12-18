@@ -180,13 +180,13 @@ check_output(draft)
 def vector_search(
     query: str,
     top_k: int = 5,                        # TOP_K
-    doc_types: list[str] | None = None,    # ["결정문"], ["가이드라인"]. None이면 전체
+    doc_types: list[str] | None = None,    # ["결정문"], ["가이드라인"], ["FAQ"]. None이면 전체
     min_score: float = 0.40,               # VECTOR_MIN_SCORE
 ) -> SearchResult: ...
 ```
 
 - 인덱스 `chunk_embedding`에서 찾고, HAS_CHUNK를 거꾸로 따라가 문서 정보를 채운다.
-- `doc_types`의 결정문은 Decision, 가이드라인은 Guide 노드다.
+- `doc_types`의 결정문은 Decision, 가이드라인과 FAQ는 Guide 노드다.
 - `evidence_id`는 chunk_id, `span_id`는 None, `rows`와 `paths`는 빈 목록이다.
 - 결과가 없거나 모두 `min_score`보다 낮으면 `empty`, 접속 실패나 쿼리 오류는 `error`다.
 - 기준선 평가에도 같은 함수를 쓴다.
