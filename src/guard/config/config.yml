@@ -1,0 +1,20 @@
+# NeMo Guardrails 0.25.0. 실제 제공자·모델은 evaluator.py가 .env에서 지정한다.
+colang_version: "1.0"
+models:
+  - type: main
+    engine: openai
+    model: gpt-6.1-terra
+rails:
+  input:
+    flows:
+      - self check input $variant=personal_info
+      - self check input $variant=unsafe
+      - self check input $variant=off_topic
+  output:
+    flows:
+      - self check output $variant=personal_info
+      - self check output $variant=unsafe
+      - self check output $variant=ungrounded
+tracing:
+  enabled: false
+  enable_content_capture: false
