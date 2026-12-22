@@ -1,0 +1,25 @@
+# AI Privacy Navigator
+# Python 3.12
+# python -m pip install -r requirements.txt
+
+# Supervisor and state validation
+langgraph==1.2.24
+langchain-core==1.8.5
+pydantic==2.14.4
+typing-extensions==4.16.0
+
+# LLM, embeddings and Neo4j
+openai==2.54.0
+langchain-openai==1.8.5
+neo4j==6.4.1
+python-dotenv==1.2.4
+
+# Input and output checks, tracing and UI
+nemoguardrails==0.25.0
+langfuse==5.2.0
+streamlit==1.68.0
+
+# Evaluation and tests
+ragas==0.4.4
+datasets==5.2.0
+pytest==9.2.0
