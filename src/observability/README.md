@@ -139,17 +139,17 @@ uv run src/observability/langfuse_trace.py --demo
 
 ### 3. 실제 저장 및 조회 시험
 
-`check_trace.py`의 `trace_id` 변수에 2단계에서 출력된 ID를 넣고 저장합니다. 현재 조회 코드는 최근 7일의 관측 기록을 검색합니다.
+2단계에서 출력된 Trace ID를 실행 인자로 전달합니다. 현재 조회 코드는 최근 7일의 관측 기록을 검색합니다. 실제 Trace ID를 코드에 저장하거나 커밋하지 않습니다.
 
 ```powershell
-uv run src/observability/check_trace.py
+uv run src/observability/check_trace.py "발급받은_32자리_Trace_ID"
 ```
 
 실제 실행 결과(2026-12-21):
 
 ```text
 인증 성공
-Trace ID: ef2593476e4d479d833451a322fcfa48
+Trace ID: (실제 Trace ID 생략)
 Observation 수: 6
 Trace 조회 성공
 - generate (SPAN)
