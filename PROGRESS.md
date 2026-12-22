@@ -23,7 +23,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 
 ### M3 검색 경로·Multi-hop
 - [x] M3 설계 문서(아키텍처·그래프 스키마·인터페이스) | 12/17
-- [ ] M3 그래프 검색 C1~C4·Multi-hop | 12/21
+- [x] M3 그래프 검색 C1~C4·Multi-hop | 12/21
 - [ ] M3 검색 서브그래프(방식 선택·그래프→벡터 전환·결합) | 12/22
 
 ### M4 근거 검증·보류
@@ -63,7 +63,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 
 ## 일지
 ### 12/22
-새 저장소에 README·진행 관리 파일·requirements.txt 등록, 저장소 공개 전환, 설계 문서 보완(Supervisor 분기·근거 검증 규칙), 원문 31건·원장 5종·설계 문서 복원, 기존 구현 코드(적재·검색·생성·Guardrails·Langfuse·Streamlit)와 테스트 복원
+새 저장소에 README·진행 관리 파일·requirements.txt 등록, 저장소 공개 전환, 설계 문서 보완(Supervisor 분기·근거 검증 규칙), 원문 31건·원장 5종·설계 문서 복원, 기존 구현 코드(적재·검색·생성·Guardrails·Langfuse·Streamlit)와 테스트 복원, C1~C4 그래프 검색 구현과 테스트 추가
 
 ### 12/21
 저장소 재생성(같은 이름), Supervisor와 서브그래프 구조로 README·설계 문서 수정, 개발용 질문 6개·평가용 초안 작성
@@ -111,6 +111,6 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - src/guard/ (5개)
 - src/ingest/ (3개)
 - src/observability/ (3개)
-- src/retrieval/ (2개)
+- src/retrieval/ (3개)
 - src/ui/ (4개)
-- tests/ (6개)
+- tests/ (7개)
