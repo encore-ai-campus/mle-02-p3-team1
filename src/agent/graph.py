@@ -15,7 +15,7 @@ from src.agent.state import AgentState, FinalOutput, SearchPlan
 from src.agent.verify import verify_claims
 
 MAX_ROUNDS = 2
-MAX_ATTEMPTS = 2
+
 
 MESSAGES = {
     "input_blocked": "이 서비스에서 답할 수 없는 요청입니다.",
@@ -138,13 +138,11 @@ def build_supervisor(svc: Optional[SupervisorServices] = None):
         v = state["verification"]
         claims = v["allowed_claims"] + v.get("related_claims", [])
         evidence = state["result"]["evidence"]
-        attempts, draft = 0, None
-        while attempts < MAX_ATTEMPTS and draft is None:
-            attempts += 1
-            try:
-                draft = svc.generate_answer(state["question"], claims, evidence)
-            except Exception:
-                draft = None
+        attempts, draft = 1, None  # generate_answer 안에서 이미 1회 재시도함(최초+1회) → 여기선 한 번만 부름
+        try:
+            draft = svc.generate_answer(state["question"], claims, evidence)
+        except Exception:
+            draft = None
         if draft is None:
             return {"attempts": attempts, "draft": None, "failure": "system_error", "stage": "generate"}
         cite = check_citations(draft, claims, evidence)

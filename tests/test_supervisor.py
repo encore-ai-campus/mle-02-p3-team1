@@ -133,14 +133,14 @@ class SupervisorTest(unittest.TestCase):
         out = run(Q, services(search_returning(C1_OK), generate=bad))
         self.assertEqual((out["status"], out["reason"], out["answer"]), ("hold", "citation_failed", None))
 
-    def test_generation_fails_twice(self):
+    def test_generation_error_not_retried_again(self):
         calls = []
 
         def broken(q, c, e):
             calls.append(1)
             raise RuntimeError
         out = run(Q, services(search_returning(C1_OK), generate=broken))
-        self.assertEqual((out["status"], out["reason"], len(calls)), ("hold", "system_error", 2))
+        self.assertEqual((out["status"], out["reason"], len(calls)), ("hold", "system_error", 1))
 
     def test_output_blocked(self):
         out = run(Q, services(search_returning(C1_OK),
