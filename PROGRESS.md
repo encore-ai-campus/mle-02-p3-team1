@@ -54,7 +54,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - [x] M8 .gitignore, 수집 가이드, README | 12/17
 - [x] M8 범위·일정 정리 | 12/17
 - [x] M8 저장소 재생성 | 12/21
-- [ ] M8 새 저장소에 문서·데이터 다시 올리기 | 12/22
+- [x] M8 새 저장소에 문서·데이터 다시 올리기 | 12/22
 - [ ] M8 Streamlit 화면 | 12/22
 - [ ] M8 시연 질문 5개 통합 테스트 | 12/23
 - [ ] M8 README 확정 | 12/26
@@ -63,7 +63,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 
 ## 일지
 ### 12/22
-새 저장소에 README·진행 관리 파일·requirements.txt 등록, 저장소 공개 전환, 설계 문서 보완(Supervisor 분기·근거 검증 규칙)
+새 저장소에 README·진행 관리 파일·requirements.txt 등록, 저장소 공개 전환, 설계 문서 보완(Supervisor 분기·근거 검증 규칙), 원문 31건·원장 5종·설계 문서 복원, 기존 구현 코드(적재·검색·생성·Guardrails·Langfuse·Streamlit)와 테스트 복원
 
 ### 12/21
 저장소 재생성(같은 이름), Supervisor와 서브그래프 구조로 README·설계 문서 수정, 개발용 질문 6개·평가용 초안 작성
@@ -89,4 +89,28 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - main 직접 커밋: 금지
 
 ## 산출물
-파일을 만들면 이 자리에 경로를 적는다.
+- README.md
+- requirements.txt
+- .env.example
+- docs/architecture.md
+- docs/data_collection_guide.md
+- docs/graph_schema.md
+- docs/interface_spec.md
+- docs/scope_and_schedule.md
+- docs/images/ (그림 5개)
+- data/raw/ (원문 31건)
+- data/checklist.jsonl
+- data/evaluation/guardrails_cases.jsonl
+- data/evaluation/questions_ev12.jsonl
+- data/findings.jsonl
+- data/measures.jsonl
+- data/sources.jsonl
+- data/spans.jsonl
+- src/evaluation/ (4개)
+- src/generation/ (3개)
+- src/guard/ (5개)
+- src/ingest/ (3개)
+- src/observability/ (3개)
+- src/retrieval/ (2개)
+- src/ui/ (4개)
+- tests/ (6개)
