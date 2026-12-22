@@ -11,6 +11,7 @@ SCENARIOS = {
     "hold": "답변 보류",
     "refused": "요청 차단",
     "clarify": "추가 확인",
+    "multiple_intents": "복수 질문 · 범위 선택",
     "error": "시스템 오류",
 }
 
@@ -78,4 +79,22 @@ def demo_output(scenario):
         return blank_output("refused", "input_blocked")
     if scenario == "clarify":
         return blank_output("clarify", "ambiguous_target")
+    if scenario == "multiple_intents":
+        return blank_output("clarify", "multiple_intents")
     return blank_output()
+
+
+def demo_public_result(scenario):
+    """고정 화면 시연. 실제 검색·Supervisor·추적을 수행하지 않음."""
+    output = demo_output(scenario)
+    # 명세의 Decision 구조를 보여 주는 모의 분기. 실제 처리 기록 아님.
+    if scenario in {"graph", "vector"}:
+        trajectory = [
+            {"rule": "S03", "target": "search", "reason": "initial", "round": 0},
+            {"rule": "S04", "target": "assessment", "reason": "ok", "round": 1},
+            {"rule": "S10", "target": "response", "reason": "sufficient", "round": 1},
+            {"rule": "S13", "target": "__end__", "reason": "answered", "round": 1},
+        ]
+    else:
+        trajectory = []
+    return {"output": output, "trajectory": trajectory}

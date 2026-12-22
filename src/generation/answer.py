@@ -33,7 +33,7 @@ JSON 객체 하나만 반환하라: {"sentences":[{"text":"원문 주장", "clai
 
 
 class GenerationError(RuntimeError):
-    """호출자는 이 오류를 system_error 보류 경로로 처리한다."""
+    """1회 생성 실패. 응답 생성 Subgraph가 재시도 또는 보류를 결정한다."""
 
 
 def _prepare(question: str, claims: list[Claim], evidence: list[Evidence]) -> dict[str, str]:
@@ -88,7 +88,7 @@ def _client(config):
         import truststore
         truststore.inject_into_ssl()
     provider = (config.get("LLM_PROVIDER") or "openai").strip().lower()
-    options = {"timeout": 30.0, "max_retries": 0}  # 재시도는 generate_answer에서만 수행
+    options = {"timeout": 30.0, "max_retries": 0}  # 재시도는 호출하는 응답 생성 Subgraph만 담당
     if provider == "openai":
         if not config.get("OPENAI_API_KEY"):
             raise GenerationError("missing_openai_key")
@@ -141,8 +141,10 @@ def _validate(raw: str, allowed: dict[str, str]) -> Draft:
 def generate_answer(question: str, claims: list[Claim], evidence: list[Evidence]) -> Draft:
     """supported 주장만 전달하고 검증되지 않은 초안은 반환하지 않는다.
 
-    모델은 검증된 주장 문구의 순서만 정한다. 실패 시 동일 요청 1회 재시도.
-    두 번 실패하면 GenerationError를 발생시켜 상위 흐름이 보류하도록 한다.
+    모델은 검증된 주장 문구의 순서만 정한다. 호출당 모델 요청은 최대 1회다.
+    입력 오류는 요청 없이 실패하고, 요청 또는 초안 검증 실패는 GenerationError로 전달한다.
+    첫 실패 후 같은 입력으로 한 번 더 호출할지, 보류할지는 응답 생성 Subgraph가 결정한다.
+    이 함수는 인용 대조·출력 검사·검색 회차·생성 시도 횟수를 관리하지 않는다.
     """
     allowed = _prepare(question, claims, evidence)
     messages = [
@@ -151,13 +153,14 @@ def generate_answer(question: str, claims: list[Claim], evidence: list[Evidence]
             {"claim_id": cid, "text": text} for cid, text in allowed.items()
         ]}, ensure_ascii=False)},
     ]
-    for attempt in range(2):
-        try:
-            return _validate(_request(messages), allowed)
-        except Exception:
-            # SDK 본문, 질문, 근거, 모델 초안, 비밀키를 로그에 남기지 않는다.
-            logger.debug("generate attempt %d failed", attempt + 1)
-    raise GenerationError("generation_failed") from None
+    try:
+        # 한 호출 = 최대 한 번의 모델 요청. SDK 자동 재시도도 비활성화되어 있다.
+        return _validate(_request(messages), allowed)
+    except Exception:
+        # SDK 본문, 질문, 근거, 모델 초안, 비밀키를 로그에 남기지 않는다.
+        # 생성 시도 횟수는 Subgraph가 attempts에 별도로 기록한다.
+        logger.debug("generate failed")
+        raise GenerationError("generation_failed") from None
 
 
 def _demo():

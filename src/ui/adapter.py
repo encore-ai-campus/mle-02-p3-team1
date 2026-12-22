@@ -3,17 +3,19 @@ from __future__ import annotations
 
 import importlib
 import re
+import uuid
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 if TYPE_CHECKING:
-    from src.agent.state import FinalOutput
+    from src.agent.state import FinalOutput, Request, PublicResult
 
 REASONS = {
     "input_blocked": "이 서비스에서 답할 수 없는 요청입니다.",
     "out_of_scope": "위법 여부나 예상 과징금은 판단하지 않습니다. 확인된 사례와 점검 항목은 안내할 수 있습니다.",
     "ambiguous_target": "어떤 사건이나 서비스를 말하는지 알려 주세요.",
+    "multiple_intents": "여러 질문 중 어떤 질문부터 확인할지 알려 주세요.",
     "insufficient_evidence": "수집된 자료에서 답할 근거를 찾지 못해 답변을 보류합니다.",
     "conflicting_evidence": "자료끼리 내용이 달라 답변을 보류합니다.",
     "citation_failed": "답변을 원문과 확인하지 못해 표시하지 않습니다.",
@@ -27,6 +29,16 @@ STATUSES = {
 MODES = {"vector": "벡터 검색", "graph": "그래프 검색", "hybrid": "하이브리드 검색"}
 FALLBACK = re.compile(r"(?:vector|graph|hybrid)\s*(?:→|->)\s*(?:vector|graph|hybrid)")
 TRACE_ID = re.compile(r"[0-9a-f]{32}", re.ASCII)
+RULES = frozenset(f"S{i:02d}" for i in range(1, 14))
+TARGETS = frozenset({"search", "assessment", "response", "__end__"})
+DECISION_REASONS = frozenset(REASONS) | frozenset({
+    "ok", "error", "empty", "partial", "sufficient", "insufficient", "conflict",
+    "initial", "fallback", "supplement", "answered", "hold", "refused", "clarify",
+    "db_unavailable", "query_error", "bad_params", "guard_error", "generation_failed",
+    "supported", "passed", "blocked", "graph→vector", "unknown",
+    "off_topic", "personal_info", "unsafe", "ungrounded", "unchecked",
+})
+MAX_QUESTION_LENGTH = 2000
 ID = re.compile(r"[A-Za-z0-9_\-:.]{1,100}", re.ASCII)
 
 
@@ -91,7 +103,7 @@ def normalize_output(raw):
         "mode": mode if isinstance(mode, str) and mode in MODES else None,
         "fallback": fallback if isinstance(fallback, str) and FALLBACK.fullmatch(fallback) else None,
         "rounds": rounds if type(rounds) is int and 0 <= rounds <= 2 else 0,
-        "trace_id": trace_id if isinstance(trace_id, str) and TRACE_ID.fullmatch(trace_id) else None,
+        "trace_id": trace_id if isinstance(trace_id, str) and TRACE_ID.fullmatch(trace_id) and int(trace_id, 16) else None,
     }
 
     if status not in ("answered", "partial"):
@@ -123,7 +135,15 @@ def normalize_output(raw):
         return {**blank_output(reason="citation_failed"), **meta}
 
     paths = raw.get("paths")
-    paths = [p for p in paths if path_text(p) is not None] if isinstance(paths, list) else []
+    paths = [
+        {k: p[k] for k in ("node_ids", "relationship_types", "directions", "primary_hops")}
+        | {k: [x for x in p.get(k, []) if isinstance(x, str) and x in allowed]
+           for k, allowed in (
+               ("validation_edges", {"RAISED", "HAS_OUTCOME", "FOR_REQUIREMENT", "AGAINST", "HAS_REQUIREMENT", "CHECKED_BY", "SUPPORTED_BY", "HAS_CHUNK"}),
+               ("property_checks", {"other_finding = linked_finding", "finding = linked_finding"}),
+           ) if isinstance(p.get(k), list)}
+        for p in paths if path_text(p) is not None
+    ] if isinstance(paths, list) else []
     omitted = raw.get("omitted_claims")
     omitted_safe = []
     if isinstance(omitted, list):
@@ -145,16 +165,73 @@ def normalize_output(raw):
     }
 
 
-def call_runner(spec: str, question: str):
-    """운영자가 환경변수로 지정한 module:function. 입력 str, 반환 FinalOutput."""
+def blank_public():
+    return {"output": blank_output(), "trajectory": []}
+
+
+def make_request(question: str, prior_question: str | None = None) -> Request:
+    """확인 답변은 이전 질문과 합쳐 새 Request로 생성. 내부 상태는 넘기지 않음."""
+    if not isinstance(question, str) or not question.strip():
+        raise ValueError("empty_question")
+    combined = question.strip()
+    if prior_question:
+        combined = f"{prior_question.strip()}\n\n추가 확인: {combined}"
+    if len(combined) > MAX_QUESTION_LENGTH:
+        raise ValueError("question_too_long")
+    return {"question": combined, "question_id": None, "trace_id": uuid.uuid4().hex}
+
+
+def normalize_trajectory(raw):
+    """Decision의 정해진 네 필드만 허용. 자유문장과 내부 상태는 표시하지 않음."""
+    if not isinstance(raw, list):
+        return []
+    rows = []
+    for item in raw[:100]:
+        if not isinstance(item, Mapping):
+            continue
+        rule, target, reason, rounds = (item.get(k) for k in ("rule", "target", "reason", "round"))
+        if (not isinstance(rule, str) or rule not in RULES or
+                not isinstance(target, str) or target not in TARGETS or
+                type(rounds) is not int or not 0 <= rounds <= 2):
+            continue
+        rows.append({"rule": rule, "target": target,
+                     "reason": reason if isinstance(reason, str) and reason in DECISION_REASONS else "unknown",
+                     "round": rounds})
+    return rows
+
+
+def normalize_public_result(raw, *, request_trace_id=None):
+    """최신 PublicResult의 output을 표시하고 승인된 trajectory만 별도로 보존."""
+    if not isinstance(raw, Mapping) or not isinstance(raw.get("output"), Mapping) or not isinstance(raw.get("trajectory"), list):
+        return blank_public()
+    output = normalize_output(raw["output"])
+    returned = raw["output"].get("trace_id")
+    # 다른 실행의 ID 또는 잘못된 ID를 현재 요청에 연결하지 않음.
+    if returned is not None and request_trace_id is not None and returned != request_trace_id:
+        output["trace_id"] = None  # 추적 메타데이터 문제만으로 정상 답변을 바꾸지 않음
+    return {"output": output, "trajectory": normalize_trajectory(raw["trajectory"])}
+
+
+def call_runner(spec: str, request: Request):
+    """운영자가 지정한 module:function: Request -> PublicResult."""
     try:
+        if not isinstance(request, Mapping):
+            return blank_public()
+        # Request의 세 필드만 전달하며 이전 내부 상태는 전달하지 않음.
+        question = request.get("question")
+        trace_id = request.get("trace_id")
+        if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION_LENGTH:
+            return blank_public()
+        if not isinstance(trace_id, str) or not TRACE_ID.fullmatch(trace_id) or not int(trace_id, 16):
+            return blank_public()
+        clean = {"question": question, "question_id": None, "trace_id": trace_id}
         module, name = spec.split(":", 1)
         if not module or not name or not name.isidentifier():
             raise ValueError("invalid runner")
         runner = getattr(importlib.import_module(module), name)
         if not callable(runner):
             raise TypeError("not callable")
-        return normalize_output(runner(question))
+        return normalize_public_result(runner(clean), request_trace_id=trace_id)
     except Exception:
         # 원래 예외 메시지/질문/초안을 노출하지 않는다.
-        return blank_output()
+        return blank_public()

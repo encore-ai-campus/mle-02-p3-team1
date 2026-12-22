@@ -12,12 +12,14 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.ui.adapter import (
-    MODES, REASONS, STATUSES, call_runner, normalize_output, path_text,
+    MODES, REASONS, STATUSES, call_runner, normalize_public_result, path_text,
+    make_request, MAX_QUESTION_LENGTH,
 )
-from src.ui.demo import SCENARIOS, demo_output
+from src.ui.demo import SCENARIOS, demo_public_result
 
 
-def render_result(result):
+def render_result(public):
+    result = public["output"]
     status = result["status"]
     st.subheader("처리 결과")
     cols = st.columns(3)
@@ -75,6 +77,17 @@ def render_result(result):
             st.caption("기록 없음 (데모 또는 추적 ID 미반환)")
         if result["reason"]:
             st.caption("종료 코드: " + result["reason"])
+        if public["trajectory"]:
+            st.caption("Supervisor 분기 기록")
+            st.table([{"규칙": d["rule"], "다음 단계": d["target"], "사유 코드": d["reason"],
+                       "완료 검색 회차": d["round"]} for d in public["trajectory"]])
+        else:
+            st.caption("표시할 분기 기록이 없습니다.")
+
+
+def clear_result():
+    for key in ("last_result", "last_mode", "pending_question"):
+        st.session_state.pop(key, None)
 
 
 def main():
@@ -94,27 +107,39 @@ def main():
         if not runner:
             st.caption("실제 Supervisor 연결 전입니다.")
         if st.button("결과 초기화"):
-            st.session_state.pop("last_result", None)
-            st.session_state.pop("last_mode", None)
+            clear_result()
     if st.session_state.get("last_mode") != mode:
-        st.session_state.pop("last_result", None)
+        clear_result()
     if mode == "데모":
         st.info("데모 모드: 질문 내용에 따라 답변을 생성하지 않습니다. 선택한 시연 유형의 모의 결과를 표시합니다.")
+    pending = st.session_state.get("pending_question") if mode == "실제" else None
+    clarification_notice = st.empty()
     with st.form("question_form", clear_on_submit=True):
-        question = st.text_area("질문", placeholder="예: 해외에서 개인정보를 조회해도 국외이전인가?", max_chars=2000)
+        question = st.text_area("질문 또는 추가 확인 답변",
+                                placeholder="예: 해외에서 개인정보를 조회해도 국외이전인가?",
+                                max_chars=MAX_QUESTION_LENGTH)
         st.caption("개인 식별정보나 실제 비밀키를 입력하지 마세요.")
         submit = st.form_submit_button("확인하기", type="primary")
     if submit:
-        st.session_state.pop("last_result", None)
-        st.session_state.pop("last_mode", None)
         if not question.strip():
             st.warning("질문을 입력해 주세요.")
         else:
-            with st.spinner("처리 중..."):
-                result = (normalize_output(demo_output(scenario)) if mode == "데모"
-                          else call_runner(runner, question.strip()))
-            st.session_state["last_result"] = result
-            st.session_state["last_mode"] = mode
+            try:
+                request = make_request(question, pending)
+            except ValueError:
+                st.warning("질문과 추가 답변의 합계가 너무 깁니다. 결과 초기화 후 질문을 줄여 주세요.")
+            else:
+                clear_result()
+                with st.spinner("처리 중..."):
+                    public = (normalize_public_result(demo_public_result(scenario)) if mode == "데모"
+                              else call_runner(runner, request))
+                st.session_state["last_result"] = public
+                st.session_state["last_mode"] = mode
+                if mode == "실제" and public["output"]["status"] == "clarify":
+                    # 사용자 추가 답변에 필요한 질문만 세션에 보존. 이전 내부 상태는 보존하지 않음.
+                    st.session_state["pending_question"] = request["question"]
+    if mode == "실제" and st.session_state.get("pending_question"):
+        clarification_notice.info("추가 확인에 답하면 기존 질문과 합쳐 새 실행을 시작합니다. 다른 질문은 결과 초기화 후 입력하세요.")
     if "last_result" in st.session_state:
         if mode == "데모":
             st.caption("최근 제출 결과 · 명세 기반 모의 데이터")

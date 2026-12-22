@@ -1,4 +1,6 @@
 """팀 명세의 답변 생성 단독 시험. 외부 API와 DB는 호출하지 않는다."""
+from copy import deepcopy
+import io
 import json
 import sys
 from types import SimpleNamespace
@@ -49,7 +51,7 @@ class GenerationTests(unittest.TestCase):
                 generate_answer(self.question, self.claims, self.evidence)
             request.assert_not_called()
 
-    def test_rejects_bad_drafts_after_one_retry(self):
+    def test_rejects_bad_drafts_without_internal_retry(self):
         first, second = self.draft["sentences"]
         malformed = ["not json", "[]", json.dumps({"sentences": []}),
                      json.dumps({"sentences": [first]}),
@@ -62,22 +64,71 @@ class GenerationTests(unittest.TestCase):
             with self.subTest(raw=raw), patch.object(answer, "_request", return_value=raw) as request:
                 with self.assertRaisesRegex(GenerationError, "generation_failed"):
                     generate_answer(self.question, self.claims, self.evidence)
-                self.assertEqual(request.call_count, 2)
+                request.assert_called_once()
 
-    def test_retries_same_request_then_success(self):
+    def test_caller_can_retry_same_request_after_failure(self):
+        # 실제 팀 Subgraph 없이 호출자 제어 정책만 모의: 첫 실패를 전달하고
+        # 호출자가 동일한 입력으로 다시 호출할 때만 두 번째 요청을 수행한다.
+        original = deepcopy((self.question, self.claims, self.evidence))
         with patch.object(answer, "_request", side_effect=[RuntimeError("private SDK body"), json.dumps(self.draft)]) as request:
+            with self.assertRaisesRegex(GenerationError, "^generation_failed$"):
+                generate_answer(self.question, self.claims, self.evidence)
+            request.assert_called_once()
             self.assertEqual(generate_answer(self.question, self.claims, self.evidence), self.draft)
         self.assertEqual(request.call_count, 2)
         self.assertEqual(request.call_args_list[0], request.call_args_list[1])
+        self.assertEqual((self.question, self.claims, self.evidence), original)
 
-    def test_two_failures_do_not_leak_private_error(self):
-        with patch.object(answer, "_request", side_effect=RuntimeError("secret key")) as request:
-            with self.assertLogs(answer.logger, level="DEBUG") as logs:
+    def test_caller_two_failures_are_at_most_two_requests(self):
+        # 호출자가 두 번 실패한 경우 추가 요청 없이 중단할 수 있어야 한다.
+        with patch.object(answer, "_request", side_effect=RuntimeError("private SDK error")) as request:
+            for attempts in (1, 2):
                 with self.assertRaisesRegex(GenerationError, "^generation_failed$"):
                     generate_answer(self.question, self.claims, self.evidence)
-        self.assertEqual(request.call_count, 2)
+                self.assertEqual(request.call_count, attempts)
+
+    def test_one_failure_does_not_leak_private_error(self):
+        with patch.object(answer, "_request", side_effect=RuntimeError("secret key")) as request:
+            with self.assertLogs(answer.logger, level="DEBUG") as logs:
+                with self.assertRaisesRegex(GenerationError, "^generation_failed$") as error:
+                    generate_answer(self.question, self.claims, self.evidence)
+        request.assert_called_once()
+        self.assertTrue(error.exception.__suppress_context__)
+        self.assertNotIn("secret key", str(error.exception))
         self.assertNotIn("secret key", "\n".join(logs.output))
         self.assertNotIn(self.question, "\n".join(logs.output))
+
+    def test_latest_claim_optional_fields_keep_draft_compatible(self):
+        # kind 및 depends_on은 최신 Claim의 선택 필드. 검증 단계가 담당하며
+        # 답변 생성은 승인된 문구와 ID를 그대로 사용한다.
+        claims = deepcopy(self.claims)
+        claims[0].update(kind="attribution", depends_on=[])
+        claims[1].update(kind="amount", depends_on=["CL1"])
+        snapshot = deepcopy(claims)
+        with patch.object(answer, "_request", return_value=json.dumps(self.draft)) as request:
+            self.assertEqual(generate_answer(self.question, claims, self.evidence), self.draft)
+        self.assertEqual(claims, snapshot)
+        request.assert_called_once()
+        payload = json.loads(request.call_args.args[0][1]["content"])
+        self.assertEqual(set(payload["claims"][0]), {"claim_id", "text"})
+
+    def test_single_sdk_request_on_error(self):
+        client = MagicMock()
+        client.chat.completions.create.side_effect = RuntimeError("private provider body")
+        with patch.object(answer, "_settings", return_value={}), patch.object(answer, "_client", return_value=(client, "model")):
+            with self.assertRaisesRegex(GenerationError, "^generation_failed$"):
+                generate_answer(self.question, self.claims, self.evidence)
+        client.chat.completions.create.assert_called_once()
+
+    def test_demo_cli_no_retry_on_failure(self):
+        with patch.object(answer, "_demo", return_value=(self.question, self.claims, self.evidence)), \
+             patch.object(answer, "_request", side_effect=RuntimeError("private provider body")) as request, \
+             patch.object(sys, "argv", ["answer.py", "--demo"]), \
+             patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            self.assertEqual(answer.main(), 1)
+            self.assertIn("답변 생성 시험 실패", stderr.getvalue())
+            self.assertNotIn("private provider body", stderr.getvalue())
+        request.assert_called_once()
 
     def test_provider_configuration_and_retry_limit(self):
         sdk = SimpleNamespace(OpenAI=MagicMock(), AzureOpenAI=MagicMock())

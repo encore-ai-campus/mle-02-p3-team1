@@ -13,6 +13,7 @@ openai==2.54.0
 langchain-openai==1.8.5
 neo4j==6.4.1
 python-dotenv==1.2.4
+truststore>=0.10,<1; sys_platform == "win32"
 
 # Input and output checks, tracing and UI
 nemoguardrails==0.25.0
