@@ -1,0 +1,125 @@
+"""AI Privacy Navigator Streamlit UI."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import sys
+
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.ui.adapter import (
+    MODES, REASONS, STATUSES, call_runner, normalize_output, path_text,
+)
+from src.ui.demo import SCENARIOS, demo_output
+
+
+def render_result(result):
+    status = result["status"]
+    st.subheader("처리 결과")
+    cols = st.columns(3)
+    cols[0].metric("응답 상태", STATUSES[status])
+    cols[1].metric("검색 방식", MODES.get(result["mode"], "검색 없음"))
+    cols[2].metric("검색 라운드", f'{result["rounds"]}회')
+    if result["fallback"]:
+        st.info("검색 전환: " + result["fallback"])
+    if status == "partial":
+        st.warning("확인된 범위에서만 답변합니다. 확인하지 못한 주장은 포함하지 않았습니다.")
+    elif status in ("hold", "clarify"):
+        st.warning(result["message"])
+    elif status == "refused":
+        st.error(result["message"])
+
+    if status in ("answered", "partial"):
+        with st.container(border=True):
+            st.subheader("답변")
+            st.text(result["answer"])
+        if status == "partial":
+            st.caption(f'제외된 주장: {len(result["omitted_claims"])}건')
+            with st.expander("제외 사유"):
+                for item in result["omitted_claims"]:
+                    st.text(f'{item["claim_id"] or "주장"}: {REASONS.get(item["reason"], "검증되지 않은 주장")}')
+        st.subheader("근거 출처")
+        for c in result["citations"]:
+            with st.expander(f'출처 [{c["no"]}]', expanded=True):
+                st.text(c["title"])
+                st.text(f'문서 ID: {c["doc_id"]} · 근거 ID: {c["evidence_id"]}')
+                st.caption(f'페이지: {c["page"]}' if c["page"] else "페이지: 미확인")
+                st.text(c["quote"])
+                if c["url"]:
+                    st.link_button("원문 열기", c["url"])
+                else:
+                    st.caption("유효한 원문 링크 없음")
+        st.subheader("그래프 검색 경로")
+        if not result["paths"]:
+            st.caption("표시할 그래프 경로가 없습니다.")
+        for path in result["paths"]:
+            with st.container(border=True):
+                st.caption(f'주경로 {path["primary_hops"]}홉')
+                st.code(path_text(path), language=None, wrap_lines=True)
+                edges = path.get("validation_edges")
+                if isinstance(edges, list):
+                    st.text("검증 관계: " + ", ".join(x for x in edges if isinstance(x, str)))
+                checks = path.get("property_checks")
+                if isinstance(checks, list):
+                    st.text("속성 확인: " + ", ".join(x for x in checks if isinstance(x, str)))
+
+    with st.expander("실행 추적", expanded=True):
+        st.caption("Trace ID")
+        if result["trace_id"]:
+            st.code(result["trace_id"], language=None)
+        else:
+            st.caption("기록 없음 (데모 또는 추적 ID 미반환)")
+        if result["reason"]:
+            st.caption("종료 코드: " + result["reason"])
+
+
+def main():
+    st.set_page_config(page_title="AI Privacy Navigator", page_icon="🔎", layout="wide")
+    st.title("AI Privacy Navigator")
+    st.caption("AI 도입 전 개인정보 처리 사례와 점검 근거를 확인합니다.")
+    runner = os.getenv("AI_PRIVACY_RUNNER", "").strip()
+    with st.sidebar:
+        st.header("실행 설정")
+        mode = st.radio("실행 모드", ["데모", "실제"] if runner else ["데모"])
+        if mode == "데모":
+            scenario = st.selectbox("시연 유형", list(SCENARIOS), format_func=SCENARIOS.get)
+            st.info("명세 예시 기반 고정 응답 · 외부 검색, LLM 및 Langfuse 호출 없음")
+        else:
+            scenario = None
+            st.caption("연결된 Supervisor를 통해 처리합니다.")
+        if not runner:
+            st.caption("실제 Supervisor 연결 전입니다.")
+        if st.button("결과 초기화"):
+            st.session_state.pop("last_result", None)
+            st.session_state.pop("last_mode", None)
+    if st.session_state.get("last_mode") != mode:
+        st.session_state.pop("last_result", None)
+    if mode == "데모":
+        st.info("데모 모드: 질문 내용에 따라 답변을 생성하지 않습니다. 선택한 시연 유형의 모의 결과를 표시합니다.")
+    with st.form("question_form", clear_on_submit=True):
+        question = st.text_area("질문", placeholder="예: 해외에서 개인정보를 조회해도 국외이전인가?", max_chars=2000)
+        st.caption("개인 식별정보나 실제 비밀키를 입력하지 마세요.")
+        submit = st.form_submit_button("확인하기", type="primary")
+    if submit:
+        st.session_state.pop("last_result", None)
+        st.session_state.pop("last_mode", None)
+        if not question.strip():
+            st.warning("질문을 입력해 주세요.")
+        else:
+            with st.spinner("처리 중..."):
+                result = (normalize_output(demo_output(scenario)) if mode == "데모"
+                          else call_runner(runner, question.strip()))
+            st.session_state["last_result"] = result
+            st.session_state["last_mode"] = mode
+    if "last_result" in st.session_state:
+        if mode == "데모":
+            st.caption("최근 제출 결과 · 명세 기반 모의 데이터")
+        render_result(st.session_state["last_result"])
+
+
+if __name__ == "__main__":
+    main()
