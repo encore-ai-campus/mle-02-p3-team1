@@ -79,7 +79,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 새 저장소에 README·진행 관리 파일·requirements.txt 등록, 저장소 공개 전환, 설계 문서 보완(Supervisor 분기·근거 검증 규칙), 원문 31건·원장 5종·설계 문서 복원, 기존 구현 코드(적재·검색·생성·Guardrails·Langfuse·Streamlit)와 테스트 복원, C1~C4 그래프 검색 구현과 테스트 추가, 검색 서브그래프(방식 선택·벡터 전환·결합) 구현과 테스트 추가, 추론·검증(근거 맞춤·탈락 사유·참고 구분) 구현과 테스트 추가, 평가 질문 12개(EV13~EV24) 추가, 인용 대조(cite_check)·Supervisor 연결 구현과 테스트 추가
 
 ### 12/21
-저장소 재생성(같은 이름), Supervisor와 서브그래프 구조로 README·설계 문서 수정, 개발용 질문 6개·평가용 초안 작성
+저장소 재생성(같은 이름), Supervisor와 서브그래프 구조로 README·설계 문서 수정, 개발용 질문 6개·평가용 초안 작성(eval/questions_dev.jsonl)
 
 ### 12/20
 메타데이터 그래프 적재 코드 병합, 벡터 검색 구현·시험 병합
@@ -120,6 +120,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - data/measures.jsonl
 - data/sources.jsonl
 - data/spans.jsonl
+- eval/questions_dev.jsonl(6)
 - eval/questions_eval.jsonl(24)
 - src/agent/ (7개)
 - src/evaluation/ (4개)
