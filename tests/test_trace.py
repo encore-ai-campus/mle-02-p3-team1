@@ -135,6 +135,71 @@ class TraceTests(unittest.TestCase):
         self.assertEqual(a["fallback"], {"stringValue": "graph→vector"})
         self.assertTrue({"round", "attempts", "fallback", "mode", "count", "elapsed_ms"}.isdisjoint(b))
 
+    def test_real_generation_retry_attempts_are_recordable_in_same_trace(self):
+        from src.generation import answer
+        question = "PRIVATE_QUESTION"
+        claim = {"claim_id": "CL1", "text": "PRIVATE_CLAIM", "verdict": "supported",
+                 "qualification": None, "evidence_ids": ["S1"]}
+        evidence = [{"evidence_id": "S1", "quote": "PRIVATE_QUOTE"}]
+        draft = {"sentences": [{"text": claim["text"], "claim_ids": ["CL1"]}]}
+        raw = json.dumps(draft)
+        # 실제 생성 함수 + 실제 recorder, 외부 모델 응답과 전송만 모의.
+        # 실패까지 포함하여 같은 실행 컨텍스트에서 시도 횟수를 읽는다.
+        cases = [
+            (question, [raw], 1, "ok"),
+            (question, [RuntimeError("PRIVATE_PROVIDER"), raw], 2, "ok"),
+            (question, [RuntimeError("PRIVATE_PROVIDER")] * 2, 2, "error"),
+            ("", [], 0, "error"),
+        ]
+        for q, responses, expected, code in cases:
+            with self.subTest(expected=expected, code=code), tempfile.TemporaryDirectory() as d:
+                trace = TraceRecorder(trace_dir=d)
+                with patch.object(answer, "_request", side_effect=responses) as request:
+                    try:
+                        with trace.step("generate") as event:
+                            try:
+                                result = answer.generate_answer(q, [claim], evidence)
+                            finally:
+                                event["attempts"] = answer.get_generation_attempts()
+                    except answer.GenerationError:
+                        self.assertEqual(code, "error")
+                    else:
+                        self.assertEqual(code, "ok")
+                        self.assertEqual(result, draft)
+                    self.assertEqual(request.call_count, expected)
+                with patch.object(trace, "_send", side_effect=TimeoutError) as send:
+                    self.assertEqual(trace.close("answered" if code == "ok" else "hold"), "local")
+                self.assertEqual(len(trace.spans), 1)
+                span = trace.spans[0]
+                self.assertEqual(span["name"], "generate")
+                self.assertEqual(span["traceId"], trace.trace_id)
+                self.assertEqual(span["parentSpanId"], trace.root_id)
+                self.assertEqual(metadata(span)["attempts"], {"intValue": str(expected)})
+                self.assertEqual(svalue(span, "code"), code)
+                persisted = trace.fallback_path.read_text(encoding="utf-8")
+                self.assertNotIn("PRIVATE_", persisted)
+                self.assertNotIn("PRIVATE_", json.dumps(send.call_args.args[0]))
+                saved_span = spans(json.loads(persisted))[1]
+                self.assertEqual(metadata(saved_span)["attempts"], {"intValue": str(expected)})
+
+    def test_generation_retry_not_affected_by_trace_recording_failure(self):
+        from src.generation import answer
+        question = "question"
+        claims = [{"claim_id": "CL1", "text": "supported", "verdict": "supported",
+                   "qualification": None, "evidence_ids": ["S1"]}]
+        evidence = [{"evidence_id": "S1", "quote": "quote"}]
+        draft = {"sentences": [{"text": "supported", "claim_ids": ["CL1"]}]}
+        trace = TraceRecorder()
+        with patch.object(trace, "_span", side_effect=RuntimeError("trace failure")), \
+             patch.object(answer, "_request", side_effect=[RuntimeError("first failure"), json.dumps(draft)]) as request:
+            with trace.step("generate") as event:
+                try:
+                    self.assertEqual(answer.generate_answer(question, claims, evidence), draft)
+                finally:
+                    event["attempts"] = answer.get_generation_attempts()
+            self.assertEqual(request.call_count, 2)
+        self.assertEqual(trace.spans, [])
+
     def test_invalid_events_do_not_interrupt_request(self):
         trace = TraceRecorder()
         for event in (None, [], {"stage": "PRIVATE"}, {"rule": "S99", "target": "search"},
