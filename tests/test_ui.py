@@ -6,18 +6,34 @@ from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
 
-from src.ui.adapter import blank_output, normalize_output, call_runner, path_text
-from src.ui.demo import demo_output
+from src.ui.adapter import (
+    blank_output, blank_public, normalize_output, call_runner, path_text,
+    make_request, normalize_public_result, normalize_trajectory,
+)
+from src.ui.demo import demo_output, demo_public_result
 
-APP = Path(__file__).resolve().parents[1] / "src/ui/app.py"
+APP = Path(__file__).resolve().parents[1] / "app.py"
 TEST_TRACE_ID = "ab" * 16
 
 
-def fake_runner(question):
-    result = demo_output("graph")
-    result["trace_id"] = TEST_TRACE_ID
-    result["mode"] = "hybrid"
+REQUESTS = []
+
+
+def fake_runner(request):
+    REQUESTS.append(dict(request))
+    result = demo_public_result("graph")
+    result["output"]["trace_id"] = request["trace_id"]
+    result["output"]["mode"] = "hybrid"
     return result
+
+
+def followup_runner(request):
+    if not REQUESTS:
+        REQUESTS.append(dict(request))
+        result = demo_public_result("multiple_intents")
+        result["output"]["trace_id"] = request["trace_id"]
+        return result
+    return fake_runner(request)
 
 
 def failing_runner(question):
@@ -29,7 +45,7 @@ class AdapterTests(unittest.TestCase):
         for scenario, status in (("graph", "answered"), ("vector", "answered"),
                                  ("partial", "partial"), ("hold", "hold"),
                                  ("refused", "refused"), ("clarify", "clarify"),
-                                 ("error", "hold")):
+                                 ("multiple_intents", "clarify"), ("error", "hold")):
             with self.subTest(scenario=scenario):
                 self.assertEqual(normalize_output(demo_output(scenario))["status"], status)
 
@@ -60,6 +76,16 @@ class AdapterTests(unittest.TestCase):
         p["directions"].pop()
         self.assertIsNone(path_text(p))
 
+    def test_path_ignores_unrecognized_metadata(self):
+        raw = demo_output("graph")
+        raw["paths"][0]["draft"] = "PRIVATE_DRAFT"
+        raw["paths"][0]["property_checks"].append("PRIVATE_CHECK")
+        raw["paths"][0]["validation_edges"].append("PRIVATE_EDGE")
+        path = normalize_output(raw)["paths"][0]
+        self.assertEqual(path["property_checks"], ["other_finding = linked_finding"])
+        self.assertEqual(path["validation_edges"], ["FOR_REQUIREMENT"])
+        self.assertNotIn("PRIVATE_", str(path))
+
     def test_unsafe_url_not_clickable(self):
         raw = demo_output("vector")
         raw["citations"][0]["url"] = "javascript:alert(1)"
@@ -67,8 +93,8 @@ class AdapterTests(unittest.TestCase):
 
     def test_bad_payload_and_runner_exception(self):
         self.assertEqual(normalize_output({"status": []}), blank_output())
-        self.assertEqual(call_runner("not_a_real_module:run", "question"), blank_output())
-        self.assertEqual(call_runner(f"{__name__}:failing_runner", "question"), blank_output())
+        self.assertEqual(call_runner("not_a_real_module:run", make_request("question")), blank_public())
+        self.assertEqual(call_runner(f"{__name__}:failing_runner", make_request("question")), blank_public())
 
     def test_meta_and_trace_validation(self):
         raw = demo_output("partial")
@@ -81,14 +107,59 @@ class AdapterTests(unittest.TestCase):
         self.assertIsNone(normalize_output(raw)["trace_id"])
 
 
+    def test_request_and_fresh_trace(self):
+        first = make_request(" 원래 질문 ")
+        follow = make_request(" 추가 답변 ", first["question"])
+        self.assertEqual(set(first), {"question", "question_id", "trace_id"})
+        self.assertIsNone(first["question_id"])
+        self.assertEqual(follow["question"], "원래 질문\n\n추가 확인: 추가 답변")
+        self.assertRegex(follow["trace_id"], r"^[0-9a-f]{32}$")
+        self.assertNotEqual(first["trace_id"], follow["trace_id"])
+        for question in (" ", "a" * 2001):
+            with self.assertRaises(ValueError):
+                make_request(question)
+        with self.assertRaises(ValueError):
+            make_request("a" * 2000, "이전 질문")
+
+    def test_public_envelope_and_trace_consistency(self):
+        for raw in (None, demo_output("graph"), {"output": demo_output("graph")}):
+            self.assertEqual(normalize_public_result(raw), blank_public())
+        raw = demo_public_result("graph")
+        raw["output"]["trace_id"] = TEST_TRACE_ID
+        mismatch = normalize_public_result(raw, request_trace_id="cd" * 16)
+        self.assertEqual(mismatch["output"]["status"], "answered")
+        self.assertIsNone(mismatch["output"]["trace_id"])
+        self.assertEqual(normalize_public_result(raw, request_trace_id=TEST_TRACE_ID)["output"]["trace_id"], TEST_TRACE_ID)
+        raw["output"]["trace_id"] = None
+        self.assertEqual(normalize_public_result(raw, request_trace_id=TEST_TRACE_ID)["output"]["status"], "answered")
+
+    def test_trajectory_only_safe_fields(self):
+        row = {"rule": "S04", "target": "assessment", "reason": "ok", "round": 1}
+        evil = {**row, "reason": "PRIVATE_QUESTION", "query": "PRIVATE_DRAFT"}
+        result = normalize_trajectory([{**row, "draft": "PRIVATE_DRAFT"}, evil,
+                                       {**row, "rule": "PRIVATE_RULE"}, {**row, "round": 3},
+                                       {**row, "target": "PRIVATE_TARGET"}, None])
+        self.assertEqual(result, [row, {**row, "reason": "unknown"}])
+
+    def test_runner_only_request_fields(self):
+        REQUESTS.clear()
+        req = make_request("질문")
+        result = call_runner(f"{__name__}:fake_runner", {**req, "results": ["PRIVATE"]})
+        self.assertEqual(REQUESTS, [req])
+        self.assertEqual(result["output"]["trace_id"], req["trace_id"])
+        self.assertTrue(result["trajectory"])
+        self.assertEqual(call_runner(f"{__name__}:fake_runner", {"question": "q", "trace_id": "0" * 32}), blank_public())
+
+
 class StreamlitTests(unittest.TestCase):
     def setUp(self):
+        REQUESTS.clear()
         self.env = patch.dict(os.environ, {"AI_PRIVACY_RUNNER": ""})
         self.env.start()
         self.addCleanup(self.env.stop)
 
     def open_app(self):
-        at = AppTest.from_file(str(APP)).run()
+        at = AppTest.from_file(str(APP), default_timeout=15).run()
         self.assertFalse(at.exception)
         return at
 
@@ -130,7 +201,7 @@ class StreamlitTests(unittest.TestCase):
     def test_no_answer_for_hold_refused_clarify_error(self):
         at = self.submit(self.open_app())
         for scenario, label in (("hold", "답변 보류"), ("refused", "요청 차단"),
-                                ("clarify", "추가 확인 필요"), ("error", "답변 보류")):
+                                ("clarify", "추가 확인 필요"), ("multiple_intents", "추가 확인 필요"), ("error", "답변 보류")):
             with self.subTest(scenario=scenario):
                 self.submit(at, scenario)
                 self.assertEqual(at.metric[0].value, label)
@@ -152,7 +223,53 @@ class StreamlitTests(unittest.TestCase):
         next(b for b in at.button if b.label == "확인하기").click().run()
         self.assertFalse(at.exception)
         self.assertEqual(at.metric[1].value, "하이브리드 검색")
-        self.assertTrue(any(c.value == TEST_TRACE_ID for c in at.code))
+        self.assertTrue(any(c.value == REQUESTS[-1]["trace_id"] for c in at.code))
+        self.assertEqual(len(at.table), 1)
+        self.assertEqual(REQUESTS[-1]["question"], "시연 질문")
+
+    def live_submit(self, at, question):
+        at.text_area[0].set_value(question)
+        next(b for b in at.button if b.label == "확인하기").click().run()
+        self.assertFalse(at.exception)
+        return at
+
+    def test_live_clarification_new_execution(self):
+        os.environ["AI_PRIVACY_RUNNER"] = f"{__name__}:followup_runner"
+        at = self.open_app()
+        at.radio[0].set_value("실제").run()
+        self.live_submit(at, "원래 복수 질문")
+        self.assertEqual(at.metric[0].value, "추가 확인 필요")
+        self.assertTrue(any("추가 확인에 답하면" in i.value for i in at.info))
+        self.assertEqual(len(at.get("link_button")), 0)
+        self.live_submit(at, " ")
+        self.assertEqual(len(REQUESTS), 1)
+        self.assertTrue(any("추가 확인에 답하면" in i.value for i in at.info))
+        self.live_submit(at, "첫 번째 질문만")
+        self.assertEqual(len(REQUESTS), 2)
+        self.assertEqual(REQUESTS[1]["question"], "원래 복수 질문\n\n추가 확인: 첫 번째 질문만")
+        self.assertNotEqual(REQUESTS[0]["trace_id"], REQUESTS[1]["trace_id"])
+        self.assertEqual(set(REQUESTS[1]), {"question", "question_id", "trace_id"})
+        self.assertEqual(at.metric[0].value, "답변 완료")
+        self.assertFalse(any("추가 확인에 답하면" in i.value for i in at.info))
+
+    def test_clear_pending_on_reset_or_mode_change(self):
+        os.environ["AI_PRIVACY_RUNNER"] = f"{__name__}:followup_runner"
+        for action in ("reset", "switch"):
+            with self.subTest(action=action):
+                REQUESTS.clear()
+                at = self.open_app()
+                at.radio[0].set_value("실제").run()
+                self.live_submit(at, "원래 질문")
+                self.assertTrue(any("추가 확인에 답하면" in i.value for i in at.info))
+                if action == "reset":
+                    next(b for b in at.button if b.label == "결과 초기화").click().run()
+                else:
+                    at.radio[0].set_value("데모").run()
+                    at.radio[0].set_value("실제").run()
+                self.assertFalse(any("추가 확인에 답하면" in i.value for i in at.info))
+                self.assertEqual(len(at.metric), 0)
+                self.live_submit(at, "새 질문")
+                self.assertEqual(REQUESTS[-1]["question"], "새 질문")
 
     def test_live_runner_exception_holds(self):
         os.environ["AI_PRIVACY_RUNNER"] = f"{__name__}:failing_runner"
