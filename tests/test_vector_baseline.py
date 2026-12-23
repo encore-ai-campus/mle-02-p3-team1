@@ -1,6 +1,7 @@
 """벡터 기준선 평가의 계산, 데이터, 호출 분리 및 파일 출력 시험."""
-from contextlib import redirect_stdout
+from contextlib import redirect_stdout, redirect_stderr
 import csv
+import hashlib
 from io import StringIO
 import json
 from pathlib import Path
@@ -13,13 +14,19 @@ from src.retrieval import vector
 
 
 def evidence(doc, n=1, score=0.8):
-    return {"doc_id": doc, "evidence_id": f"{doc}_C{n:03d}", "score": score,
-            "retriever": "vector", "quote": "PRIVATE_DOCUMENT_BODY"}
+    chunk = f"{doc}_C{n:03d}"
+    return {"doc_id": doc, "evidence_id": chunk, "score": score,
+            "retriever": "vector", "quote": "PRIVATE_DOCUMENT_BODY",
+            "span_id": None, "chunk_ids": [chunk], "title": "test title",
+            "url": "https://example.invalid/", "start": 0, "end": 21,
+            "source_hash": "a" * 64, "page": None, "role": None, "path_ids": []}
 
 
-def result(*items):
+def result(*items, **updates):
     return {"mode": "vector", "status": "ok" if items else "empty",
-            "evidence": list(items), "elapsed_ms": 123, "error_code": None}
+            "evidence": list(items), "elapsed_ms": 123, "error_code": None,
+            "template": None, "rows": [], "paths": [], "missing": [],
+            "fallback": None, "truncated": False, **updates}
 
 
 class BaselineTests(unittest.TestCase):
@@ -111,8 +118,7 @@ class BaselineTests(unittest.TestCase):
         self.assertNotIn("PRIVATE_EXCEPTION", json.dumps(report))
 
     def test_all_errors_metrics_are_null(self):
-        search = Mock(return_value={"mode": "vector", "status": "error", "error_code": "db_unavailable",
-                                    "evidence": [], "elapsed_ms": 10})
+        search = Mock(return_value=result(status="error", error_code="db_unavailable", elapsed_ms=10))
         report = baseline.evaluate(self.questions, search)
         self.assertEqual(report["counts"]["primary_scored"], 0)
         self.assertIsNone(report["primary_metrics"]["5"])
@@ -162,7 +168,8 @@ class BaselineTests(unittest.TestCase):
              patch.object(vector, "_embed_question", return_value=[0.1]*1536) as embed, \
              patch.object(vector, "_retrieve", return_value=[evidence("FAQ_004")]) as retrieve, \
              tempfile.TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
-            exit_code = baseline.main(["--live", "--primary-only", "--output-dir", tmp])
+            with patch.object(baseline, "DEFAULT_SOURCES", Path(tmp) / "absent.jsonl"):
+                exit_code = baseline.main(["--live", "--primary-only", "--output-dir", tmp])
             self.assertEqual(exit_code, 0)
             self.assertEqual(embed.call_count, 7)
             self.assertEqual(retrieve.call_count, 7)
@@ -174,10 +181,158 @@ class BaselineTests(unittest.TestCase):
     def test_live_error_exit_code_and_demo_cli(self):
         with tempfile.TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
             self.assertEqual(baseline.main(["--demo", "--output-dir", tmp]), 0)
-            with patch.object(vector, "vector_search", return_value={
-                "mode": "vector", "status": "error", "error_code": "db_unavailable"
-            }):
+            with patch.object(vector, "vector_search", return_value=result(status="error", error_code="db_unavailable")):
                 self.assertEqual(baseline.main(["--live", "--output-dir", tmp]), 1)
+
+    def test_latest_search_result_contract(self):
+        valid = result(evidence("FAQ_004"))
+        self.assertEqual(baseline.safe_result(valid, 5, 0.4)[0], "ok")
+        for field in ("template", "rows", "paths", "missing", "truncated", "elapsed_ms", "error_code"):
+            broken = dict(valid)
+            broken.pop(field)
+            with self.subTest(field=field):
+                self.assertEqual(baseline.safe_result(broken, 5)[1], "invalid_result")
+        for broken in (result(evidence("FAQ_004"), template="C1"),
+                       result(evidence("FAQ_004"), fallback="graph→vector"),
+                       result(evidence("FAQ_004"), error_code="query_error"),
+                       result(evidence("FAQ_004"), rows=[{}])):
+            self.assertEqual(baseline.safe_result(broken, 5)[1], "invalid_result")
+
+    def test_incomplete_result_excluded(self):
+        for broken, reason in ((result(evidence("FAQ_004"), truncated=True), "truncated_result"),
+                               (result(evidence("FAQ_004"), missing=["S1"]), "partial_result"),
+                               (result(evidence("FAQ_004"), status="partial"), "partial_result")):
+            self.assertEqual(baseline.safe_result(broken, 5)[1], reason)
+            report = baseline.evaluate(self.questions, Mock(return_value=broken))
+            self.assertFalse(report["all_attempted_complete"])
+            self.assertEqual(report["counts"]["primary_scored"], 0)
+
+    def test_evidence_metadata_threshold_order_and_uniqueness(self):
+        item = evidence("FAQ_004")
+        for broken in ({**item, "span_id": "S1"}, {**item, "chunk_ids": []},
+                       {**item, "path_ids": ["P1"]}, {**item, "score": 0.39},
+                       {**item, "source_hash": "bad"}, {**item, "end": 0}):
+            self.assertEqual(baseline.safe_result(result(broken), 5, 0.4)[1], "invalid_result")
+        self.assertEqual(baseline.safe_result(result(item, item), 5)[1], "invalid_result")
+        self.assertEqual(baseline.safe_result(result(evidence("FAQ_004", score=0.5),
+                                                  evidence("FAQ_003", score=0.9)), 5)[1], "invalid_result")
+
+    def test_source_ledger_detects_wrong_version_and_keeps_excluded_out(self):
+        source = [{"doc_id": "FAQ_004", "source_hash": "a"*64, "use": "search"},
+                  {"doc_id": "FAQ_014", "source_hash": "b"*64, "use": "keep_only"}]
+        hashes = baseline.load_source_hashes(self.jsonl_bytes(source))
+        self.assertEqual(hashes, {"FAQ_004": "a"*64})
+        self.assertEqual(baseline.safe_result(result(evidence("FAQ_004")), 5, source_hashes=hashes)[0], "ok")
+        for doc in ("FAQ_014", "FAQ_003"):
+            self.assertEqual(baseline.safe_result(result(evidence(doc)), 5, source_hashes=hashes)[1], "source_mismatch")
+        self.assertEqual(baseline.safe_result(result(evidence("FAQ_004")), 5,
+                                             source_hashes={"FAQ_004": "b"*64})[1], "source_mismatch")
+        with self.assertRaises(ValueError):
+            baseline.load_source_hashes(self.jsonl_bytes(source + source))
+
+    def test_route_breakdown_uses_same_primary_cohort(self):
+        report = baseline.evaluate(self.questions, Mock(return_value=result()))
+        self.assertEqual(report["comparison"]["primary_question_ids"],
+                         ["EV01", "EV02", "EV03", "EV04", "EV06", "EV07", "EV11"])
+        self.assertEqual(report["comparison"]["rank_unit"], "vector_chunk")
+        self.assertEqual(report["comparison"]["scored_question_ids"], report["comparison"]["primary_question_ids"])
+        self.assertEqual({k: v["planned"] for k, v in report["primary_by_expected_route"].items()},
+                         {"vector": 4, "graph": 2, "hybrid": 1})
+
+    @staticmethod
+    def jsonl_bytes(rows):
+        return ("".join(json.dumps(q, ensure_ascii=False) + "\n" for q in rows)).encode("utf-8")
+
+    def synthetic_final(self):
+        # 24개 수용 검사 전용 데이터. 실제 평가 문항을 만들거나 검수 완료로 바꾸지 않음.
+        return [{**q, "question_id": f"T{i:02d}", "question": f"합성테스트 {i}", "label_status": "reviewed"}
+                for i, q in enumerate(self.questions * 2, 1)]
+
+    def test_official_24_uses_fixed_conditions_and_full_coverage(self):
+        final = self.synthetic_final()
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
+            root = Path(tmp)
+            qfile = root / "questions_eval.jsonl"
+            sfile = root / "sources.jsonl"
+            qbytes = self.jsonl_bytes(final)
+            qfile.write_bytes(qbytes)
+            docs = sorted({doc for q in final for doc in q["gold_doc_ids"]})
+            sbytes = self.jsonl_bytes([{"doc_id": doc, "source_hash": "a"*64, "use": "search"}
+                                       for doc in docs])
+            sfile.write_bytes(sbytes)
+            with patch.object(baseline, "FINAL_QUESTIONS", qfile), \
+                 patch.object(baseline, "DEFAULT_SOURCES", sfile), \
+                 patch.object(baseline, "FINAL_OUTPUT", root / "results"), \
+                 patch.object(vector, "vector_search", return_value=result(evidence("FAQ_004"))) as search:
+                self.assertEqual(baseline.main(["--live", "--official"]), 0)
+                self.assertEqual(search.call_count, 18) # 6 control 문항은 호출하지 않음
+                self.assertEqual(search.call_args.kwargs, {"top_k": 5, "doc_types": None, "min_score": .4})
+            report = json.loads(next((root/"results").glob("live/*/summary.json")).read_text(encoding="utf-8"))
+            self.assertEqual(report["counts"]["total_questions"], 24)
+            self.assertEqual(report["counts"]["primary_scored"], 14)
+            self.assertEqual(report["evaluation_scope"], "official")
+            self.assertEqual(report["comparison"]["dataset_sha256"], hashlib.sha256(qbytes).hexdigest())
+            self.assertEqual(report["comparison"]["sources_sha256"], hashlib.sha256(sbytes).hexdigest())
+            self.assertEqual(report["source_ledger"]["search_doc_count"], len(docs))
+            self.assertTrue(report["labels_reviewed"])
+
+    def test_official_rejects_unready_inputs_before_search(self):
+        with tempfile.TemporaryDirectory() as tmp, redirect_stderr(StringIO()), \
+             patch.object(vector, "vector_search") as search:
+            qfile = Path(tmp) / "questions_eval.jsonl"
+            args = ["--live", "--official", "--questions", str(qfile), "--output-dir", tmp]
+            with self.assertRaises(SystemExit) as e:
+                baseline.main(args)
+            self.assertEqual(e.exception.code, 2)
+            qfile.write_bytes(self.jsonl_bytes(self.questions))
+            with self.assertRaises(SystemExit):
+                baseline.main(args)
+            final = self.synthetic_final()
+            final[0]["label_status"] = "draft"
+            qfile.write_bytes(self.jsonl_bytes(final))
+            with self.assertRaises(SystemExit):
+                baseline.main(args)
+            final[0]["label_status"] = "reviewed"
+            qfile.write_bytes(self.jsonl_bytes(final))
+            for flags in (["--primary-only"], ["--k", "1", "3"], ["--min-score", "0.9"],
+                          ["--sources", str(Path(tmp) / "missing.jsonl")]):
+                with self.subTest(flags=flags), self.assertRaises(SystemExit):
+                    baseline.main(args + flags)
+            with self.assertRaises(SystemExit):
+                baseline.main(["--demo", "--official"])
+            search.assert_not_called()
+
+    def test_official_rejects_gold_not_in_source_ledger(self):
+        with tempfile.TemporaryDirectory() as tmp, redirect_stderr(StringIO()), \
+             patch.object(vector, "vector_search") as search:
+            qfile = Path(tmp) / "questions_eval.jsonl"
+            sfile = Path(tmp) / "sources.jsonl"
+            qfile.write_bytes(self.jsonl_bytes(self.synthetic_final()))
+            sfile.write_bytes(self.jsonl_bytes([{"doc_id": "FAQ_004", "source_hash": "a"*64, "use": "search"}]))
+            with self.assertRaises(SystemExit):
+                baseline.main(["--live", "--official", "--questions", str(qfile), "--sources", str(sfile)])
+            search.assert_not_called()
+
+    def test_preview_live_validates_available_source_ledger(self):
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
+            root = Path(tmp)
+            qfile = root / "one.jsonl"
+            qfile.write_bytes(self.jsonl_bytes(self.questions[:1]))
+            sfile = root / "sources.jsonl"
+            sfile.write_bytes(self.jsonl_bytes([{"doc_id": "FAQ_004", "source_hash": "a"*64, "use": "search"}]))
+            args = ["--live", "--questions", str(qfile), "--sources", str(sfile),
+                    "--output-dir", tmp]
+            with patch.object(vector, "vector_search", return_value=result(evidence("FAQ_004"))):
+                self.assertEqual(baseline.main(args), 0)
+            with patch.object(vector, "vector_search",
+                              return_value=result({**evidence("FAQ_004"), "source_hash": "b"*64})):
+                self.assertEqual(baseline.main(args), 1)
+            reports = [json.loads(p.read_text(encoding="utf-8")) for p in root.glob("live/*/summary.json")]
+            self.assertEqual({r["evaluation_scope"] for r in reports}, {"preview"})
+            self.assertEqual({r["comparison"]["complete"] for r in reports}, {True, False})
+            failed = next(r for r in reports if not r["all_attempted_complete"])
+            self.assertEqual(failed["questions"][0]["error_code"], "source_mismatch")
+            self.assertFalse(failed["questions"][0]["retrieved"])
 
 
 if __name__ == "__main__":
