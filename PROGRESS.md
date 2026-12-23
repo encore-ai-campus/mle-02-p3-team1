@@ -12,7 +12,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - [x] M1 개발용 질문 6개 | 12/21
 - [x] M1 평가용 초안 각 10개 | 12/21
 - [x] M1 평가용 각 12개 완성 | 12/22
-- [ ] M1 평가 질문 교차 검수·고정 | 12/23
+- [x] M1 평가 질문 교차 검수·고정 | 12/23
 
 ### M2 하이브리드 인덱싱
 - [x] M2 Neo4j 생성, .env.example 작성 | 12/17
@@ -69,7 +69,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 
 ## 일지
 ### 12/23
-- 성현: 답변 생성 최신 명세 대응, Supervisor 호출 1회와 생성 함수 내부 재시도 1회 계약 정리. 답변 생성 17개·Langfuse 22개 단위 테스트 통과. Langfuse Trace 조회·민감정보 비노출·로컬 대체 기록, Streamlit 최신 계약 및 UI 테스트 22개·모의 시연 8개 확인. 관련 README 갱신. PR #11 (병합 대기).
+- 성현: 답변 생성 최신 명세 대응, Supervisor 호출 1회와 생성 함수 내부 재시도 1회 계약 정리. 답변 생성 17개·Langfuse 22개 단위 테스트 통과. Langfuse Trace 조회·민감정보 비노출·로컬 대체 기록, Streamlit 최신 계약 및 UI 테스트 22개·모의 시연 8개 확인. 관련 README 갱신. PR #11 (병합 대기). 평가 질문 24문항 교차 검수·고정(eval/questions_eval.jsonl)
 - 성현: 벡터 단독 기준선 최신 명세 대응 및 README 갱신. 기준선 평가 23개와 기존 벡터 검색 10개, 총 33개 단위 테스트 통과. Windows에서 모의 평가 정상 실행, 최종 질문 원장이 없으면 공식 평가가 안전하게 중단되는 동작 확인. PR #12 (병합 대기).
 - 성현: 12/21 실제 예비 평가 기록 정리. 벡터 기준선 12문항 중 9문항 검색, 기본 채점 7/7, 검색 오류 0건. Hit@5=100%, MRR@5=0.6190, Recall@5=73.81%, AllGold@5=57.14%. Guardrails 입력·출력 성능 문항 24/24, 장애 진단 2/2, 검사 오류 0건(초안 평가셋 기준). 기존 Langfuse 데모 Trace 조회 성공(Observation 6개). 모두 모듈 또는 예비 평가 기록이며 전체 Supervisor 통합·공식 평가 완료를 뜻하지 않음.
 - 기능별 README는 산출물에 추가. Langfuse 최신 경로는 `src/trace/README.md` (PR #11 병합 대기), 기존 호환 경로는 `src/observability/README.md`.
@@ -120,6 +120,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - data/measures.jsonl
 - data/sources.jsonl
 - data/spans.jsonl
+- eval/questions_eval.jsonl(24)
 - src/agent/ (7개)
 - src/evaluation/ (4개)
 - src/generation/ (3개)
