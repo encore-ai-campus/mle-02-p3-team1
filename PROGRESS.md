@@ -11,7 +11,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - [x] M1 결정문 메타 작성(지적·처분·확인 항목), 원문 대조 | 12/19
 - [x] M1 개발용 질문 6개 | 12/21
 - [x] M1 평가용 초안 각 10개 | 12/21
-- [ ] M1 평가용 각 12개 완성 | 12/22
+- [x] M1 평가용 각 12개 완성 | 12/22
 - [ ] M1 평가 질문 교차 검수·고정 | 12/23
 
 ### M2 하이브리드 인덱싱
@@ -27,8 +27,8 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - [x] M3 검색 서브그래프(방식 선택·그래프→벡터 전환·결합) | 12/22
 
 ### M4 근거 검증·보류
-- [ ] M4 추론·검증 서브그래프(주장별 검사·판정) | 12/22
-- [ ] M4 응답 생성 서브그래프(답변 생성·인용 대조·출력 검사) | 12/22
+- [x] M4 추론·검증 서브그래프(주장별 검사·판정) | 12/22
+- [x] M4 응답 생성 서브그래프(답변 생성·인용 대조·출력 검사) | 12/22
 
 ### M5 RAGAS
 - [ ] M5 벡터 기준선 | 12/23
@@ -43,7 +43,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 
 ### M7 Supervisor·Langfuse
 - [x] M7 Supervisor·서브그래프 구조 설계, 설계 문서 반영 | 12/21
-- [ ] M7 Supervisor 연결(서브그래프 호출·보완 검색·종료) | 12/22
+- [x] M7 Supervisor 연결(서브그래프 호출·보완 검색·종료) | 12/22
 - [ ] M7 Langfuse 연결 | 12/22
 - [ ] M7 trajectory 기록 | 12/24
 - [ ] M7 오류 원인 분석·수정 | 12/25
@@ -63,7 +63,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 
 ## 일지
 ### 12/22
-새 저장소에 README·진행 관리 파일·requirements.txt 등록, 저장소 공개 전환, 설계 문서 보완(Supervisor 분기·근거 검증 규칙), 원문 31건·원장 5종·설계 문서 복원, 기존 구현 코드(적재·검색·생성·Guardrails·Langfuse·Streamlit)와 테스트 복원, C1~C4 그래프 검색 구현과 테스트 추가, 검색 서브그래프(방식 선택·벡터 전환·결합) 구현과 테스트 추가
+새 저장소에 README·진행 관리 파일·requirements.txt 등록, 저장소 공개 전환, 설계 문서 보완(Supervisor 분기·근거 검증 규칙), 원문 31건·원장 5종·설계 문서 복원, 기존 구현 코드(적재·검색·생성·Guardrails·Langfuse·Streamlit)와 테스트 복원, C1~C4 그래프 검색 구현과 테스트 추가, 검색 서브그래프(방식 선택·벡터 전환·결합) 구현과 테스트 추가, 추론·검증(근거 맞춤·탈락 사유·참고 구분) 구현과 테스트 추가, 평가 질문 12개(EV13~EV24) 추가, 인용 대조(cite_check)·Supervisor 연결 구현과 테스트 추가
 
 ### 12/21
 저장소 재생성(같은 이름), Supervisor와 서브그래프 구조로 README·설계 문서 수정, 개발용 질문 6개·평가용 초안 작성
@@ -102,16 +102,17 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - data/checklist.jsonl
 - data/evaluation/guardrails_cases.jsonl
 - data/evaluation/questions_ev12.jsonl
+- data/evaluation/questions_ev13_24.jsonl
 - data/findings.jsonl
 - data/measures.jsonl
 - data/sources.jsonl
 - data/spans.jsonl
+- src/agent/ (7개)
 - src/evaluation/ (4개)
 - src/generation/ (3개)
 - src/guard/ (5개)
 - src/ingest/ (3개)
 - src/observability/ (3개)
 - src/retrieval/ (4개)
-- src/agent/ (3개)
 - src/ui/ (4개)
-- tests/ (8개)
+- tests/ (10개)
