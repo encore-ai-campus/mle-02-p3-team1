@@ -12,7 +12,7 @@
 | `Interpretation` | `intent`, `doc_id`, `req`, `issue_id`, `search_query`, `alternate_query`. 질문 해석 때 대체 질의 후보를 함께 받는다. 적합한 후보가 없으면 `None`이다. |
 | `SearchPlan` | 해석 결과에 `mode`, `template`, `round`, `reason`을 더한다. 검색 서브그래프에서 방식과 고정 쿼리를 선택한다. |
 | `SearchResult` | 한 회차의 검색 상태, 행, 근거, 경로, 누락 항목, 전환 및 오류 정보 |
-| `VerificationResult` | `status`, `allowed_claims`, `rejected`, `missing`, `reason`. 다음 호출은 Supervisor가 결정한다. |
+| `VerificationResult` | `status`, `allowed_claims`, `related_claims`, `rejected`, `missing`, `next_action`, `reason`. 다음 호출은 Supervisor가 결정한다. |
 | `AgentState` | `results`에 회차별 결과를 보존한다. `result`에는 검증에 쓸 근거를 합친다. `stage`는 직전 서브그래프, `task`는 검색 목적이다. |
 | `PublicResult` | `output`은 화면에 전달할 `FinalOutput`, `trajectory`는 내용이 제거된 분기 기록이다. 초안과 내부 검색어는 반환하지 않는다. |
 
@@ -123,13 +123,15 @@ class Claim(TypedDict):
 class VerificationResult(TypedDict):
     status: Literal["sufficient", "partial", "insufficient", "conflict"]
     allowed_claims: list[Claim]  # verdict가 supported인 주장만
+    related_claims: list[Claim]  # 검증된 다른 처분, 별도 참고 문장용
     rejected: list[dict]  # {"claim_id": str, "reason": str}
     missing: list[str]
+    next_action: Literal["answer", "research", "hold"]
     reason: str
 
 
 class Draft(TypedDict):
-    sentences: list[dict]  # {"text": str, "claim_ids": list[str]}
+    sentences: list[dict]  # {"text": str, "claim_ids": list[str], "kind": "main" | "related"}
 
 
 class CiteCheckResult(TypedDict):
@@ -159,7 +161,9 @@ class FinalOutput(TypedDict):
     verified_claims: list[Claim]
     citations: list[Citation]  # answered, partial이면 1건 이상
     paths: list[Path]
-    omitted_claims: list[dict]  # partial일 때 뺀 주장과 이유
+    omitted_claims: list[dict]  # partial·hold일 때 뺀 주장과 이유
+    # {"claim_id", "text", "reason", "evidence_ids"}
+    related_claims: list[Claim]  # 참고 문장에 사용한 검증된 다른 처분
     reason: (
         Literal[
             "input_blocked",
@@ -377,9 +381,9 @@ def graph_search(
 충돌과 무관한 검증 주장이 남으면 충돌한 주장과 그에 의존하는 내용을 먼저 제외한다. 이때 검증 팀은 `partial`을 반환한다. `conflict`로 보내면 Supervisor가 `S07`에서 전체 답변을 보류한다.
 
 - `partial`과 `insufficient`는 [아키텍처](architecture.md) 3.5절의 보완 조건을 적용한다. 재검색할 수 없으면 각각 부분 답변과 보류로 끝낸다.
-- `allowed_claims`에는 원래 제시된 주장 중 원문과 연결된 `supported` 주장만 포함한다. 응답 생성은 이 주장과 해당 근거만 받는다.
+- `allowed_claims`에는 원래 제시된 주장 중 원문과 연결된 `supported` 주장만 포함한다. `related_claims`는 행위·처분 근거가 확인된 같은 결정문의 별도 처분이다. 응답 생성은 두 목록과 해당 근거만 받고, 참고 주장을 질문한 위반에 섞거나 답변 충족 근거로 계산하지 않는다.
 - 응답 생성은 `generate_answer`, `check_citations`, `check_output` 순서다. 첫 생성 실패만 같은 입력으로 한 번 더 시도한다. 인용 불일치나 출력 검사 실패 때는 초안을 폐기한다.
-- 초안의 각 문장은 `text`와 `claim_ids`를 갖는다. 출처 번호는 두 검사에 통과한 뒤 문장 순서대로 붙인다. 한 근거를 다시 인용할 때는 같은 번호를 쓴다.
+- 초안의 각 문장은 `text`, `claim_ids`, `kind`(`main` 또는 `related`)를 갖는다. 출처 번호는 두 검사에 통과한 뒤 문장 순서대로 붙인다. 한 근거를 다시 인용할 때는 같은 번호를 쓴다.
 - 금액은 처분 종류, 대상, 산정 구절의 최종액, 주문 금액이 모두 맞을 때만 supported다.
 - 미부과는 원문에 명시된 구절이 있을 때만 supported다. 처분이 조회되지 않았다는 이유로 미부과라고 하지 않는다.
 - 벡터 결과만으로 만든 처분 귀속 주장은 supported로 하지 않는다.
@@ -398,9 +402,11 @@ def graph_search(
 - `out_of_scope`: 위법 여부나 예상 과징금은 판단하지 않습니다. 확인된 사례와 점검 항목은 안내할 수 있습니다.
 - `ambiguous_target`: 어떤 사건이나 서비스를 말하는지 알려 주세요.
 - `insufficient_evidence`: 수집된 자료에서 답할 근거를 찾지 못해 답변을 보류합니다.
-- `conflicting_evidence`: 자료끼리 내용이 달라 답변을 보류합니다.
+- `conflicting_evidence`: 자료끼리 내용이 달라 아래 항목은 확인하지 못했습니다.
 - `citation_failed`, `output_blocked`: 답변을 원문과 확인하지 못해 표시하지 않습니다.
 - `system_error`: 처리 중 오류가 발생해 답변을 보류합니다.
+
+부분 답변은 확인된 주장과 출처를 표시한다. 부분 답변 및 근거 부족·충돌로 보류한 경우 `omitted_claims`에 누락 항목, 사유와 대조한 근거 위치를 남긴다. 차단된 초안이나 민감정보는 표시하지 않는다.
 
 문구에 사용자가 입력한 내용을 되풀이하지 않는다.
 
@@ -665,6 +671,7 @@ def graph_search(
     }
   ],
   "omitted_claims": [],
+  "related_claims": [],
   "reason": null,
   "mode": "graph",
   "fallback": null,
@@ -686,6 +693,7 @@ def graph_search(
   "citations": [],
   "paths": [],
   "omitted_claims": [],
+  "related_claims": [],
   "reason": "out_of_scope",
   "mode": null,
   "fallback": null,
@@ -700,7 +708,20 @@ def graph_search(
 
 `trajectory`에는 `rule`, `target`, `reason`, `round`만 남긴다. `round`는 완료된 검색 횟수다. `target`은 `search`, `assessment`, `response`, `__end__` 중 하나다. 예를 들어 `S03 → S04 → S12 → S04 → S10 → S13`은 한 번 재검색한 뒤 검증을 통과해 전체 답변을 작성한 경로다. 마지막 검사 통과 여부는 S13의 사유 코드로 확인한다.
 
-Langfuse 연동 시 단계 이름은 `input_guard`, `supervisor`, `retrieve.vector`, `retrieve.graph`, `retrieve.merge`, `reason`, `verify`, `generate`, `cite_check`, `output_guard`로 통일한다.
+Langfuse 단계 이름은 `input_guard`, `supervisor`, `retrieve.vector`, `retrieve.graph`, `retrieve.merge`, `reason`, `verify`, `generate`, `cite_check`, `output_guard`로 통일한다. 함수 이름과 단계 이름은 아래처럼 대응한다.
+
+| 함수 | 단계 이름 |
+|---|---|
+| `check_input` | `input_guard` |
+| `make_plan`, 분기 규칙 | `supervisor` |
+| `vector_search` / `graph_search` / `merge_results` | `retrieve.vector` / `retrieve.graph` / `retrieve.merge` |
+| `build_claims` | `reason` |
+| `verify_claims` | `verify` |
+| `generate_answer` | `generate` |
+| `check_citations` | `cite_check` |
+| `check_output` | `output_guard` |
+
+분기 번호는 실행 기록과 같은 S01~S13을 쓴다.
 
 실행 기록에는 원문·질문·생성 초안·외부 예외 전문을 넣지 않는다. 추적 전송에 실패하면 허용된 메타데이터만 로컬에 기록한다. 기록 실패로 사용자 응답을 바꾸지 않는다.
 
