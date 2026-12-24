@@ -71,6 +71,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 ### 12/24
 - README에 UI 사용법·디버깅·시연·회고·한계 절 추가, 프로젝트 구조·역할·문서 목록을 main 파일 기준으로 정정.
 - Supervisor 실행에 Langfuse 기록 모듈 연결(단계·분기 기록, 실행 Trace ID로 기록 조회).
+- RAGAS 비교 평가 실행 코드 구현 및 모의 검증(고정 평가 원장 24문항, 벡터 단독·GraphRAG 비교, 채점 데이터 형식 확인).
 
 ### 12/23
 - 평가 질문 24문항 교차 검수·고정 및 평가 질문 원장 작성(`eval/questions_eval.jsonl`).
@@ -126,6 +127,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - data/sources.jsonl
 - data/spans.jsonl
 - eval/questions_dev.jsonl
+- eval/run_eval.py
 - 평가 질문: eval/questions_eval.jsonl
 - eval/build_questions_eval.py
 - eval/check_questions.py
