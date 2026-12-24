@@ -30,6 +30,8 @@ FINAL_QUESTIONS = ROOT / "eval/questions_eval.jsonl"
 FINAL_OUTPUT = ROOT / "eval/results/vector_baseline"
 DEFAULT_SOURCES = ROOT / "data/sources.jsonl"
 FINAL_COUNT = 24
+FINAL_LABEL = "fixed"  # 팀 교차 검수·고정 원장
+REVIEWED_LABELS = frozenset({"reviewed", FINAL_LABEL})
 SOURCE_HASH = re.compile(r"[0-9a-f]{64}", re.ASCII)
 ROUTES = ("vector", "graph", "hybrid")
 DEFAULT_KS = (1, 3, 5)
@@ -71,14 +73,18 @@ def load_questions(path, *, content=None):
             if row.get("expected_route") not in ("vector", "graph", "hybrid", "none"):
                 raise ValueError
             group = row.get("group")
-            if group not in GROUPS or row.get("label_status") not in ("draft", "reviewed"):
+            if group not in GROUPS or row.get("label_status") not in ("draft", "reviewed", FINAL_LABEL):
                 raise ValueError
             gold = row.get("gold_doc_ids")
             if (not isinstance(gold, list) or not all(
                     isinstance(x, str) and DOC_ID.fullmatch(x) for x in gold)
                     or len(set(gold)) != len(gold)):
                 raise ValueError
-            if bool(gold) != (group in ("primary", "diagnostic_related")):
+            # control은 별도 평가 대상이다. 금액 비교 후 판단 거절 등에는
+            # 실제 근거 문서 ID가 존재할 수 있으므로 원장 그대로 허용한다.
+            if group in ("primary", "diagnostic_related") and not gold:
+                raise ValueError
+            if group == "diagnostic_no_gold" and gold:
                 raise ValueError
             if row["expected_route"] == "none" and group != "control":
                 raise ValueError
@@ -119,8 +125,8 @@ def load_source_hashes(content):
 def validate_official(questions, ks, min_score, primary_only):
     if len(questions) != FINAL_COUNT:
         raise ValueError(f"공식 평가 원장은 정확히 {FINAL_COUNT}문항이어야 합니다.")
-    if not all(q["label_status"] == "reviewed" for q in questions):
-        raise ValueError("공식 평가 전 모든 문항의 교차 검수(label_status=reviewed)가 필요합니다.")
+    if not all(q["label_status"] == FINAL_LABEL for q in questions):
+        raise ValueError("공식 평가 전 모든 문항의 교차 검수·고정(label_status=fixed)이 필요합니다.")
     if ks != list(DEFAULT_KS) or min_score != DEFAULT_MIN_SCORE or primary_only:
         raise ValueError("공식 평가는 K=1,3,5 / min_score=0.40 / 전체 문항 조건을 유지합니다.")
 
@@ -278,7 +284,8 @@ def evaluate(questions, search, ks=DEFAULT_KS, min_score=DEFAULT_MIN_SCORE,
         },
         "primary_complete": len(scored) == len(primary),
         "all_attempted_complete": not errors,
-        "labels_reviewed": all(r["label_status"] == "reviewed" for r in rows),
+        # 기존 보고서 필드 유지. 팀의 fixed도 교차 검수가 완료된 라벨이다.
+        "labels_reviewed": all(r["label_status"] in REVIEWED_LABELS for r in rows),
         "primary_metrics": summary,
         "primary_by_expected_route": route_metrics,
         "comparison": {

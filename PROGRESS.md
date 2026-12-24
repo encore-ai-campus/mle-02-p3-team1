@@ -49,7 +49,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - [x] M7 Supervisor·서브그래프 구조 설계, 설계 문서 반영 | 12/21
 - [x] M7 Supervisor 연결(서브그래프 호출·보완 검색·종료) | 12/22
 - [x] M7 Langfuse 추적 기능 구현·Trace 조회·단위 테스트 | 12/23
-- [ ] M7 Langfuse 실제 Supervisor 연결·단계별 기록 확인 | 12/23
+- [x] M7 Langfuse 실제 Supervisor 연결·단계별 기록 확인 | 12/23
 - [ ] M7 trajectory 기록 | 12/24
 - [ ] M7 오류 원인 분석·수정 | 12/25
 - [ ] M7 trajectory 리포트 | 12/26
@@ -70,6 +70,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 ## 일지
 ### 12/24
 - README에 UI 사용법·디버깅·시연·회고·한계 절 추가, 프로젝트 구조·역할·문서 목록을 main 파일 기준으로 정정.
+- Supervisor 실행에 Langfuse 기록 모듈 연결(단계·분기 기록, 실행 Trace ID로 기록 조회).
 
 ### 12/23
 - 평가 질문 24문항 교차 검수·고정 및 평가 질문 원장 작성(`eval/questions_eval.jsonl`).
