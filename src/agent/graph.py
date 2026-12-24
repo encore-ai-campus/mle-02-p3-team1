@@ -3,6 +3,7 @@
 서브그래프끼리는 직접 부르지 않고, 결과는 모두 Supervisor로 돌아온다(architecture 3.5).
 """
 import re
+import time
 import uuid
 from dataclasses import dataclass
 from typing import Callable, Optional
@@ -32,6 +33,9 @@ MESSAGES = {
 DOC_NAMES = {"딥시크": "DEC_001", "틱톡": "DEC_003", "테무": "DEC_004",
              "알리": "DEC_005", "이루다": "DEC_021"}
 OUT_OF_SCOPE = ("예상 과징금", "위법인지", "받을 과징금", "계산해", "확정해")
+
+# 검색 방식 → Langfuse 단계 이름(src/trace/langfuse_trace.py STAGES)
+RETRIEVE_STAGE = {"vector": "retrieve.vector", "graph": "retrieve.graph", "hybrid": "retrieve.merge"}
 
 
 @dataclass
@@ -83,6 +87,20 @@ def _log(state: AgentState, rule: str, why: str) -> list[dict]:
         {"stage": "supervisor", "rule": rule, "reason": why, "round": len(state.get("results") or [])}]
 
 
+def _emit(trace, event: dict) -> None:
+    """Langfuse에 단계·결정 하나를 남긴다. trace가 없거나 기록이 실패해도 실행은 그대로 간다."""
+    if trace is None:
+        return
+    try:
+        trace.record_event(event)
+    except Exception:
+        pass
+
+
+def _ms(started: float) -> int:
+    return int((time.perf_counter() - started) * 1000)
+
+
 def _final(state: AgentState, status: str, reason: Optional[str], answer: Optional[str] = None,
            citations: Optional[list] = None) -> FinalOutput:
     verification = state.get("verification") or {}
@@ -104,33 +122,75 @@ def _final(state: AgentState, status: str, reason: Optional[str], answer: Option
             "rounds": len(state.get("results") or []), "trace_id": state.get("trace_id")}
 
 
-def build_supervisor(svc: Optional[SupervisorServices] = None):
-    """전체 그래프를 만든다. svc를 안 주면 실제 함수를 쓴다."""
+def build_supervisor(svc: Optional[SupervisorServices] = None, trace=None):
+    """전체 그래프를 만든다. svc를 안 주면 실제 함수를 쓴다. trace를 주면 단계마다 Langfuse에 남긴다."""
     svc = svc or default_services()
 
     def input_guard(state: AgentState) -> dict:
-        trace_id = state.get("trace_id") or f"trace-{uuid.uuid4().hex[:12]}"
+        started = time.perf_counter()
+        trace_id = state.get("trace_id") or uuid.uuid4().hex
         try:
             guard = svc.check_input(state["question"])
         except Exception:
             guard = {"allowed": False, "category": "guard_error"}
+        if guard.get("allowed"):
+            code = "ok"
+        else:
+            code = "guard_error" if guard.get("category") == "guard_error" else "input_blocked"
+        _emit(trace, {"stage": "input_guard", "code": code, "elapsed_ms": _ms(started)})
         return {"input_guard": guard, "trace_id": trace_id, "stage": "input_guard"}
 
     def plan(state: AgentState) -> dict:
         p = make_plan(state, svc.plan_llm)
+        if p["intent"] == "out_of_scope":
+            _emit(trace, {"rule": "S01", "target": "__end__", "reason": "out_of_scope", "round": 0})
+        elif p["intent"] == "ambiguous":
+            _emit(trace, {"rule": "S01", "target": "__end__", "reason": "ambiguous_target", "round": 0})
+        else:
+            _emit(trace, {"rule": "S01", "target": "search", "reason": "initial", "round": 0})
         return {"plan": p, "task": "initial", "stage": "plan",
                 "trajectory": _log(state, "S01", f"intent={p['intent']}")}
 
     def search(state: AgentState) -> dict:
+        started = time.perf_counter()
         out = svc.search(state)
         keys = ("results", "result", "plan", "trajectory", "errors")
+        result = out.get("result") or {}
+        stage = RETRIEVE_STAGE.get(result.get("mode"))
+        if stage:
+            _emit(trace, {"stage": stage, "mode": result.get("mode"),
+                          "round": len(out.get("results") or state.get("results") or []),
+                          "code": result.get("error_code") or result.get("status") or "ok",
+                          "count": len(result.get("evidence") or []),
+                          "evidence_ids": [e.get("evidence_id") for e in result.get("evidence") or []],
+                          "fallback": result.get("fallback"), "elapsed_ms": _ms(started)})
         return {**{k: out[k] for k in keys if k in out}, "stage": "search"}
 
     def reason_verify(state: AgentState) -> dict:
         result = state["result"]
+        rounds = len(state.get("results") or [])
+        started = time.perf_counter()
         claims = build_claims(state["question"], result)
-        verification = verify_claims(state["question"], claims, result, len(state.get("results") or []),
+        _emit(trace, {"stage": "reason", "round": rounds, "code": "ok", "count": len(claims),
+                      "elapsed_ms": _ms(started)})
+        started = time.perf_counter()
+        verification = verify_claims(state["question"], claims, result, rounds,
                                      target_req=(state.get("plan") or {}).get("req"))
+        by_id = {c["claim_id"]: c for c in claims}
+        accepted = [e for c in verification.get("allowed_claims") or [] for e in c.get("evidence_ids") or []]
+        rejected = [e for r in verification.get("rejected") or []
+                    for e in (by_id.get(r.get("claim_id")) or {}).get("evidence_ids") or []]
+        _emit(trace, {"stage": "verify", "round": rounds, "code": verification.get("status"),
+                      "accepted_evidence_ids": accepted, "rejected_evidence_ids": rejected,
+                      "elapsed_ms": _ms(started)})
+        # after_verify와 같은 기준으로 다음 단계를 결정 기록에 남긴다.
+        if verification["next_action"] == "research" and rounds < MAX_ROUNDS:
+            target, why = "search", "supplement"
+        elif verification["allowed_claims"]:
+            target, why = "response", verification.get("status")
+        else:
+            target, why = "__end__", verification.get("status")
+        _emit(trace, {"rule": "S07", "target": target, "reason": why, "round": rounds})
         return {"claims": claims, "verification": verification, "stage": "verify",
                 "trajectory": _log(state, "S07", f"{verification['status']}→{verification['next_action']}")}
 
@@ -139,20 +199,32 @@ def build_supervisor(svc: Optional[SupervisorServices] = None):
         claims = v["allowed_claims"] + v.get("related_claims", [])
         evidence = state["result"]["evidence"]
         attempts, draft = 1, None  # generate_answer 안에서 이미 1회 재시도함(최초+1회) → 여기선 한 번만 부름
+        started = time.perf_counter()
         try:
             draft = svc.generate_answer(state["question"], claims, evidence)
         except Exception:
             draft = None
+        _emit(trace, {"stage": "generate", "attempts": attempts,
+                      "code": "ok" if draft is not None else "generation_failed", "elapsed_ms": _ms(started)})
         if draft is None:
             return {"attempts": attempts, "draft": None, "failure": "system_error", "stage": "generate"}
+        started = time.perf_counter()
         cite = check_citations(draft, claims, evidence)
+        _emit(trace, {"stage": "cite_check", "code": "ok" if cite["passed"] else "citation_failed",
+                      "elapsed_ms": _ms(started)})
         if not cite["passed"]:
             return {"attempts": attempts, "draft": None, "cite_check": cite,
                     "failure": "citation_failed", "stage": "cite_check"}
+        started = time.perf_counter()
         try:
             guard = svc.check_output(draft)
         except Exception:
             guard = {"allowed": False, "category": "guard_error"}
+        if guard.get("allowed"):
+            code = "ok"
+        else:
+            code = "guard_error" if guard.get("category") == "guard_error" else "output_blocked"
+        _emit(trace, {"stage": "output_guard", "code": code, "elapsed_ms": _ms(started)})
         if not guard.get("allowed"):
             return {"attempts": attempts, "draft": None, "cite_check": cite, "output_guard": guard,
                     "failure": "output_blocked" if guard.get("category") != "guard_error" else "system_error",
@@ -191,6 +263,8 @@ def build_supervisor(svc: Optional[SupervisorServices] = None):
         else:
             reason = "conflicting_evidence" if v.get("status") == "conflict" else "insufficient_evidence"
             out = _final(state, "hold", reason)
+        _emit(trace, {"rule": "S13", "target": "__end__", "reason": out["reason"] or out["status"],
+                      "round": out["rounds"]})
         return {"output": out, "stage": "finish", "trajectory": _log(state, "S13", out["status"])}
 
     def after_guard(state: AgentState) -> str:
@@ -211,6 +285,8 @@ def build_supervisor(svc: Optional[SupervisorServices] = None):
         return "verify" if result.get("evidence") else "finish"
 
     def to_fallback(state: AgentState) -> dict:
+        _emit(trace, {"rule": "S04", "target": "search", "reason": "fallback", "round": 1,
+                      "fallback": "graph→vector"})
         return {"task": "fallback", "trajectory": _log(state, "S04", "첫 그래프 0건·쿼리 오류→벡터 전환")}
 
     def after_verify(state: AgentState) -> str:
@@ -240,7 +316,26 @@ def build_supervisor(svc: Optional[SupervisorServices] = None):
 
 
 def run(question: str, svc: Optional[SupervisorServices] = None, question_id: Optional[str] = None) -> FinalOutput:
-    """질문 하나를 처음부터 끝까지 돌려 FinalOutput을 돌려준다."""
+    """질문 하나를 처음부터 끝까지 돌려 FinalOutput을 돌려준다. 실행 기록은 Langfuse에 남긴다."""
+    trace = None
+    try:
+        from src.trace.langfuse_trace import TraceRecorder
+        trace = TraceRecorder(question_id=question_id)
+    except Exception:
+        trace = None
     state: AgentState = {"question": question, "question_id": question_id, "trajectory": [],
-                         "results": [], "claims": [], "attempts": 0, "errors": []}
-    return build_supervisor(svc).invoke(state)["output"]
+                         "results": [], "claims": [], "attempts": 0, "errors": [],
+                         "trace_id": trace.trace_id if trace is not None else None}
+    output = None
+    try:
+        output = build_supervisor(svc, trace).invoke(state)["output"]
+        return output
+    finally:
+        if trace is not None:
+            try:
+                if output is None:
+                    trace.close("system_error")
+                else:
+                    trace.close(output["status"], reason=output.get("reason"), rounds=output.get("rounds"))
+            except Exception:
+                pass
