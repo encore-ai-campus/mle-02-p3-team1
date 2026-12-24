@@ -71,9 +71,13 @@ def _strategy(state: AgentState) -> dict:
         intent = plan.get("intent")
         if intent in GRAPH_INTENTS:
             template, keys = GRAPH_INTENTS[intent]
-            return {"run": True, "mode": "graph", "template": template,
-                    "params": {k: plan.get(k) for k in keys}, "query": None,
-                    "reason": f"{intent}: 그래프 {template}"}
+            params = {k: plan.get(k) for k in keys}
+            if all(params.values()):
+                return {"run": True, "mode": "graph", "template": template,
+                        "params": params, "query": None,
+                        "reason": f"{intent}: 그래프 {template}"}
+            # 등록되지 않은 대상은 잘못된 그래프 인자로 조회하지 않는다.
+            # 원래 질문 의도는 보존하고 벡터 근거를 검증 단계에서 판정한다.
         if intent == "guide" and plan.get("issue_id"):
             return {"run": True, "mode": "hybrid", "template": "C3",
                     "params": {"issue_id": plan["issue_id"]}, "query": plan.get("search_query"),

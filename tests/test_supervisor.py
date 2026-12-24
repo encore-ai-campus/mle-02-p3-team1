@@ -6,8 +6,12 @@
 import unittest
 
 from src.agent.cite_check import check_citations
-from src.agent.graph import SupervisorServices, make_plan, run
+from src.agent.graph import SupervisorServices, make_plan, run as run_public
 from tests.test_reason_verify import C1_EV, C1_ROW, ev, result
+
+def run(*args, **kwargs):
+    return run_public(*args, **kwargs)["output"]
+
 
 ALLOW = {"allowed": True, "category": "ok"}
 
@@ -121,7 +125,8 @@ class SupervisorTest(unittest.TestCase):
         out = run(Q, services(search_returning(empty, vec)))
         self.assertEqual(out["rounds"], 2)
         self.assertEqual((out["mode"], out["fallback"]), ("vector", "graph→vector"))
-        self.assertEqual(out["citations"][0]["evidence_id"], "V1")  # 일반 안내만 벡터 근거로 답함
+        self.assertEqual((out["status"], out["reason"]), ("hold", "insufficient_evidence"))
+        self.assertFalse(out["citations"])
 
     def test_db_unavailable_holds(self):
         down = {**result("C1", [], [], status="error"), "error_code": "db_unavailable"}
@@ -146,6 +151,39 @@ class SupervisorTest(unittest.TestCase):
         out = run(Q, services(search_returning(C1_OK),
                               check_output=lambda d: {"allowed": False, "category": "personal_info"}))
         self.assertEqual((out["status"], out["reason"]), ("hold", "output_blocked"))
+
+
+class PublicResultTest(unittest.TestCase):
+    def test_public_result_contains_citations_and_safe_decisions(self):
+        public = run_public(Q, services(search_returning(C1_OK)))
+        self.assertEqual(set(public), {"output", "trajectory"})
+        self.assertIn("[1]", public["output"]["answer"])
+        self.assertTrue(public["trajectory"])
+        self.assertTrue(all(set(d) == {"rule", "target", "reason", "round"} for d in public["trajectory"]))
+        self.assertEqual(public["trajectory"][-1]["target"], "__end__")
+
+    def test_interpretation_failure_holds_without_search(self):
+        svc = services(search_returning())
+        def broken(q):
+            raise RuntimeError("model_unavailable")
+        svc.plan_llm = broken
+        out = run(Q, svc)
+        self.assertEqual((out["status"], out["reason"], out["rounds"]), ("hold", "system_error", 0))
+
+    def test_missing_alternate_query_terminates(self):
+        vec = {**result(None, [], [ev("V1", "DEC_005", "다른 사건", "vector")]), "mode": "vector"}
+        svc = services(search_returning(vec))
+        svc.plan_llm = lambda q: {"intent": "case_outcome", "requested_parts": ["outcome"],
+                                  "doc_id": None, "req": None, "issue_id": None,
+                                  "search_query": q, "alternate_query": None}
+        out = run("퍼플렉시티 처분은?", svc)
+        self.assertEqual((out["status"], out["reason"], out["rounds"]), ("hold", "insufficient_evidence", 1))
+
+    def test_generation_insufficient_evidence_is_not_system_error(self):
+        def broken(q, c, e):
+            raise RuntimeError("insufficient_evidence")
+        out = run(Q, services(search_returning(C1_OK), generate=broken))
+        self.assertEqual((out["status"], out["reason"]), ("hold", "insufficient_evidence"))
 
 
 if __name__ == "__main__":
