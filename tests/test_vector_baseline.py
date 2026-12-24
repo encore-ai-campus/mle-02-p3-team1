@@ -245,7 +245,7 @@ class BaselineTests(unittest.TestCase):
 
     def synthetic_final(self):
         # 24개 수용 검사 전용 데이터. 실제 평가 문항을 만들거나 검수 완료로 바꾸지 않음.
-        return [{**q, "question_id": f"T{i:02d}", "question": f"합성테스트 {i}", "label_status": "reviewed"}
+        return [{**q, "question_id": f"T{i:02d}", "question": f"합성테스트 {i}", "label_status": "fixed"}
                 for i, q in enumerate(self.questions * 2, 1)]
 
     def test_official_24_uses_fixed_conditions_and_full_coverage(self):
@@ -292,7 +292,13 @@ class BaselineTests(unittest.TestCase):
             qfile.write_bytes(self.jsonl_bytes(final))
             with self.assertRaises(SystemExit):
                 baseline.main(args)
+            # 기존 reviewed 표시는 예비 평가에서 읽을 수 있지만
+            # 공식 평가는 팀의 최종 고정 표시 fixed만 허용한다.
             final[0]["label_status"] = "reviewed"
+            qfile.write_bytes(self.jsonl_bytes(final))
+            with self.assertRaises(SystemExit):
+                baseline.main(args)
+            final[0]["label_status"] = "fixed"
             qfile.write_bytes(self.jsonl_bytes(final))
             for flags in (["--primary-only"], ["--k", "1", "3"], ["--min-score", "0.9"],
                           ["--sources", str(Path(tmp) / "missing.jsonl")]):
@@ -333,6 +339,90 @@ class BaselineTests(unittest.TestCase):
             failed = next(r for r in reports if not r["all_attempted_complete"])
             self.assertEqual(failed["questions"][0]["error_code"], "source_mismatch")
             self.assertFalse(failed["questions"][0]["retrieved"])
+
+
+    def test_actual_fixed_24_ledger_official_run_with_mocked_search(self):
+        # 팀이 교차 검수하여 고정한 실제 두 원장을 그대로 사용한다.
+        # 외부 검색은 모의 처리하며 정답이나 점수를 실측한 시험은 아니다.
+        qbytes = baseline.FINAL_QUESTIONS.read_bytes()
+        sbytes = baseline.DEFAULT_SOURCES.read_bytes()
+        questions = baseline.load_questions(baseline.FINAL_QUESTIONS, content=qbytes)
+        sources = baseline.load_source_hashes(sbytes)
+        self.assertEqual([q["question_id"] for q in questions], [f"EV{i:02d}" for i in range(1, 25)])
+        self.assertEqual({q["label_status"] for q in questions}, {"fixed"})
+        groups = {g: [q["question_id"] for q in questions if q["group"] == g]
+                  for g in baseline.GROUPS}
+        self.assertEqual({g: len(ids) for g, ids in groups.items()},
+                         {"primary": 16, "control": 5, "diagnostic_related": 2, "diagnostic_no_gold": 1})
+        self.assertEqual(groups["control"], ["EV05", "EV09", "EV10", "EV21", "EV24"])
+        control = next(q for q in questions if q["question_id"] == "EV21")
+        self.assertEqual(control["gold_doc_ids"], ["DEC_005", "DEC_004"])
+        self.assertTrue(all(doc in sources for q in questions for doc in q["gold_doc_ids"]))
+        mock_ev = {**evidence("FAQ_004"), "source_hash": sources["FAQ_004"]}
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(StringIO()), \
+                patch.object(vector, "vector_search", return_value=result(mock_ev)) as search:
+            self.assertEqual(baseline.main(["--live", "--official", "--output-dir", tmp]), 0)
+            # 공식 원장 내 primary와 diagnostic에 한 번씩만 검색. EV21 포함 control은 호출 금지.
+            self.assertEqual(search.call_count, 19)
+            self.assertEqual([call.args[0] for call in search.call_args_list],
+                             [q["question"] for q in questions if q["group"] != "control"])
+            for call in search.call_args_list:
+                self.assertEqual(call.kwargs, {"top_k": 5, "doc_types": None, "min_score": .4})
+            folder = next(Path(tmp).glob("live/*"))
+            r = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+            self.assertEqual(r["counts"]["total_questions"], 24)
+            self.assertEqual(r["counts"]["primary_scored"], 16)
+            self.assertEqual(r["counts"]["diagnostic_attempted"], 3)
+            self.assertEqual(r["counts"]["skipped"], 5)
+            self.assertEqual(r["counts"]["search_errors"], 0)
+            self.assertEqual(r["comparison"]["primary_question_ids"], groups["primary"])
+            self.assertEqual(r["comparison"]["dataset_sha256"], hashlib.sha256(qbytes).hexdigest())
+            self.assertEqual(r["comparison"]["sources_sha256"], hashlib.sha256(sbytes).hexdigest())
+            self.assertTrue(r["labels_reviewed"])
+            self.assertTrue(r["comparison"]["complete"])
+            ev21 = next(q for q in r["questions"] if q["question_id"] == "EV21")
+            self.assertEqual(ev21["gold_doc_ids"], control["gold_doc_ids"])
+            self.assertEqual(ev21["status"], "skipped")
+            self.assertEqual(ev21["skip_reason"], "separate_control_evaluation")
+            self.assertEqual(ev21["retrieved"], [])
+            self.assertEqual(ev21["metrics"], {})
+            with (folder / "per_question.csv").open(encoding="utf-8-sig", newline="") as f:
+                csv_rows = list(csv.DictReader(f))
+            self.assertEqual(len(csv_rows), 24)
+            csv21 = next(q for q in csv_rows if q["question_id"] == "EV21")
+            self.assertEqual(csv21["status"], "skipped")
+            self.assertEqual(csv21["hit@5"], "")
+        self.assertEqual(baseline.FINAL_QUESTIONS.read_bytes(), qbytes)
+        self.assertEqual(baseline.DEFAULT_SOURCES.read_bytes(), sbytes)
+
+    def test_group_gold_rules_allow_control_with_or_without_documents(self):
+        primary = {**self.questions[0], "label_status": "fixed"}
+        row = {**self.questions[0], "question_id": "EXTRA", "label_status": "fixed"}
+        for group, gold, valid in [
+            ("control", [], True),
+            ("control", ["DEC_001"], True),
+            ("control", ["invalid"], False),
+            ("control", ["DEC_001", "DEC_001"], False),
+            ("primary", [], False),
+            ("diagnostic_related", [], False),
+            ("diagnostic_no_gold", ["DEC_001"], False),
+            ("diagnostic_no_gold", [], True),
+        ]:
+            with self.subTest(group=group, gold=gold):
+                content = self.jsonl_bytes([primary, {**row, "group": group, "gold_doc_ids": gold}])
+                if valid:
+                    self.assertEqual(baseline.load_questions("unused", content=content)[1]["gold_doc_ids"], gold)
+                else:
+                    with self.assertRaises(ValueError):
+                        baseline.load_questions("unused", content=content)
+
+    def test_reviewed_legacy_label_is_retained_in_preview(self):
+        # 검수 표기 변환 및 원장 재작성 없이 보고서 하위 호환성을 유지.
+        questions = [{**self.questions[0], "label_status": "reviewed"}]
+        rows = baseline.load_questions("unused", content=self.jsonl_bytes(questions))
+        report = baseline.evaluate(rows, Mock(return_value=result()))
+        self.assertEqual(rows[0]["label_status"], "reviewed")
+        self.assertTrue(report["labels_reviewed"])
 
 
 if __name__ == "__main__":
