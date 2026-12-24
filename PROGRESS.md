@@ -34,7 +34,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 
 ### M5 RAGAS
 - [x] M5 벡터 기준선 구현 및 예비 평가 | 12/23
-- [ ] M5 벡터 기준선 공식 평가(최종 24문항 교차 검수·고정 후) | 12/23
+- [x] M5 벡터 기준선 공식 평가(최종 24문항 교차 검수·고정 후) | 12/23
 - [ ] M5 RAGAS 비교 평가·실패 원인 분석 | 12/24
 - [ ] M5 독립 평가 24문항 재실행 | 12/25
 - [ ] M5 RAGAS·검색 리포트 | 12/26
@@ -42,14 +42,14 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 ### M6 Guardrails
 - [x] M6 NeMo Guardrails 입력·출력 검사 구현·개별 테스트 및 README 작성 | 12/22
 - [x] M6 Guardrails 평가 기능 구현 및 예비 평가 | 12/21
-- [ ] M6 Guardrails 공식 평가(검수된 평가 문항 기준) | 12/24
-- [ ] M6 Guardrails 리포트 | 12/26
+- [x] M6 Guardrails 공식 평가(검수된 평가 문항 기준) | 12/24
+- [x] M6 Guardrails 리포트 | 12/26
 
 ### M7 Supervisor·Langfuse
 - [x] M7 Supervisor·서브그래프 구조 설계, 설계 문서 반영 | 12/21
 - [x] M7 Supervisor 연결(서브그래프 호출·보완 검색·종료) | 12/22
 - [x] M7 Langfuse 추적 기능 구현·Trace 조회·단위 테스트 | 12/23
-- [ ] M7 Langfuse 실제 Supervisor 연결·단계별 기록 확인 | 12/23
+- [x] M7 Langfuse 실제 Supervisor 연결·단계별 기록 확인 | 12/23
 - [ ] M7 trajectory 기록 | 12/24
 - [ ] M7 오류 원인 분석·수정 | 12/25
 - [ ] M7 trajectory 리포트 | 12/26
@@ -61,8 +61,8 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - [x] M8 저장소 재생성 | 12/21
 - [x] M8 새 저장소에 문서·데이터 다시 올리기 | 12/22
 - [x] M8 Streamlit 화면 구현·단위 테스트·모의 시연 | 12/22
-- [ ] M8 Streamlit 실제 Supervisor 연동 | 12/23
-- [ ] M8 시연 질문 5개 통합 테스트 | 12/23
+- [x] M8 Streamlit 실제 Supervisor 연동 | 12/23
+- [x] M8 시연 질문 5개 통합 테스트 | 12/23
 - [ ] M8 README 확정 | 12/26
 - [ ] M8 다른 컴퓨터에서 설치·실행·평가 재현 | 12/26
 - [ ] M8 발표 자료, 시연 리허설 | 12/27
@@ -70,6 +70,11 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 ## 일지
 ### 12/24
 - README에 UI 사용법·디버깅·시연·회고·한계 절 추가, 프로젝트 구조·역할·문서 목록을 main 파일 기준으로 정정.
+- Supervisor 실행에 Langfuse 기록 모듈 연결(단계·분기 기록, 실행 Trace ID로 기록 조회).
+- 최종 24문항 기준 벡터 단독 검색 공식 평가 수행 및 결과 저장.
+- 검수된 평가 문항 기준 Guardrails 공식 평가 수행 및 결과 리포트 작성.
+- RAGAS 비교 평가 실행 코드 구현 및 모의 검증(고정 평가 원장 24문항, 벡터 단독·GraphRAG 비교, 채점 데이터 형식 확인).
+- Supervisor 최초 LLM 질문 해석·검색 및 근거 충분성 판정 개선, 문장별 인용 번호·공개 분기 기록 반환, 시연 질문 재검증.
 
 ### 12/23
 - 평가 질문 24문항 교차 검수·고정 및 평가 질문 원장 작성(`eval/questions_eval.jsonl`).
@@ -125,6 +130,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - data/sources.jsonl
 - data/spans.jsonl
 - eval/questions_dev.jsonl
+- eval/run_eval.py
 - 평가 질문: eval/questions_eval.jsonl
 - eval/build_questions_eval.py
 - eval/check_questions.py

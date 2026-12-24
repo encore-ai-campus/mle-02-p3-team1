@@ -128,6 +128,18 @@ class FinalOutput(TypedDict):
     trace_id: Optional[str]
 
 
+class Decision(TypedDict):
+    rule: str
+    target: Literal["search", "assessment", "response", "__end__"]
+    reason: str
+    round: int
+
+
+class PublicResult(TypedDict):
+    output: FinalOutput
+    trajectory: list[Decision]
+
+
 class AgentState(TypedDict):
     question: str
     question_id: Optional[str]      # 평가 문항 ID. 일반 질문은 None
@@ -145,7 +157,7 @@ class AgentState(TypedDict):
     draft: Optional[Draft]
     cite_check: Optional[CiteCheckResult]
     output_guard: Optional[GuardResult]
-    failure: Optional[Literal["citation_failed", "output_blocked", "system_error"]]
+    failure: Optional[Literal["citation_failed", "output_blocked", "system_error", "insufficient_evidence"]]
     output: Optional[FinalOutput]
     errors: list[str]
     trace_id: Optional[str]

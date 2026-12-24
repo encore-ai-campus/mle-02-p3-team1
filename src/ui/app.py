@@ -18,6 +18,18 @@ from src.ui.adapter import (
 from src.ui.demo import SCENARIOS, demo_public_result
 
 
+def render_omitted(items):
+    if not items:
+        return
+    st.caption(f"제외된 주장: {len(items)}건")
+    with st.expander("제외 사유"):
+        for item in items:
+            reason = item["reason"]
+            st.text(f'{item["claim_id"] or "주장"}: {REASONS.get(reason, reason or "검증되지 않은 주장")}')
+            if item["evidence_ids"]:
+                st.caption("대조 근거 ID: " + ", ".join(item["evidence_ids"]))
+
+
 def render_result(public):
     result = public["output"]
     status = result["status"]
@@ -38,12 +50,9 @@ def render_result(public):
     if status in ("answered", "partial"):
         with st.container(border=True):
             st.subheader("답변")
-            st.text(result["answer"])
+            st.code(result["answer"], language=None, wrap_lines=True)
         if status == "partial":
-            st.caption(f'제외된 주장: {len(result["omitted_claims"])}건')
-            with st.expander("제외 사유"):
-                for item in result["omitted_claims"]:
-                    st.text(f'{item["claim_id"] or "주장"}: {REASONS.get(item["reason"], "검증되지 않은 주장")}')
+            render_omitted(result["omitted_claims"])
         st.subheader("근거 출처")
         for c in result["citations"]:
             with st.expander(f'출처 [{c["no"]}]', expanded=True):
@@ -61,6 +70,8 @@ def render_result(public):
         for path in result["paths"]:
             with st.container(border=True):
                 st.caption(f'주경로 {path["primary_hops"]}홉')
+                if path.get("path_id"):
+                    st.caption(f'경로 ID: {path["path_id"]}')
                 st.code(path_text(path), language=None, wrap_lines=True)
                 edges = path.get("validation_edges")
                 if isinstance(edges, list):
@@ -69,10 +80,14 @@ def render_result(public):
                 if isinstance(checks, list):
                     st.text("속성 확인: " + ", ".join(x for x in checks if isinstance(x, str)))
 
+    if status == "hold":
+        render_omitted(result["omitted_claims"])
+
     with st.expander("실행 추적", expanded=True):
         st.caption("Trace ID")
         if result["trace_id"]:
             st.code(result["trace_id"], language=None)
+            st.caption("실행 ID입니다. Langfuse 저장 여부는 별도 조회로 확인합니다.")
         else:
             st.caption("기록 없음 (데모 또는 추적 ID 미반환)")
         if result["reason"]:
@@ -86,7 +101,7 @@ def render_result(public):
 
 
 def clear_result():
-    for key in ("last_result", "last_mode", "pending_question"):
+    for key in ("last_result", "last_mode", "pending_question", "last_question"):
         st.session_state.pop(key, None)
 
 
@@ -97,15 +112,13 @@ def main():
     runner = os.getenv("AI_PRIVACY_RUNNER", "").strip()
     with st.sidebar:
         st.header("실행 설정")
-        mode = st.radio("실행 모드", ["데모", "실제"] if runner else ["데모"])
+        mode = st.radio("실행 모드", ["데모", "실제"])
         if mode == "데모":
             scenario = st.selectbox("시연 유형", list(SCENARIOS), format_func=SCENARIOS.get)
             st.info("명세 예시 기반 고정 응답 · 외부 검색, LLM 및 Langfuse 호출 없음")
         else:
             scenario = None
             st.caption("연결된 Supervisor를 통해 처리합니다.")
-        if not runner:
-            st.caption("실제 Supervisor 연결 전입니다.")
         if st.button("결과 초기화"):
             clear_result()
     if st.session_state.get("last_mode") != mode:
@@ -135,6 +148,9 @@ def main():
                               else call_runner(runner, request))
                 st.session_state["last_result"] = public
                 st.session_state["last_mode"] = mode
+                if mode == "실제" and public["output"]["status"] in ("answered", "partial"):
+                    # 성공한 실제 실행의 질문만 표시. 차단·보류·오류 질문은 보존하지 않음.
+                    st.session_state["last_question"] = request["question"]
                 if mode == "실제" and public["output"]["status"] == "clarify":
                     # 사용자 추가 답변에 필요한 질문만 세션에 보존. 이전 내부 상태는 보존하지 않음.
                     st.session_state["pending_question"] = request["question"]
@@ -143,6 +159,9 @@ def main():
     if "last_result" in st.session_state:
         if mode == "데모":
             st.caption("최근 제출 결과 · 명세 기반 모의 데이터")
+        if mode == "실제" and st.session_state.get("last_question"):
+            st.subheader("사용자 질문")
+            st.text(st.session_state["last_question"])
         render_result(st.session_state["last_result"])
 
 

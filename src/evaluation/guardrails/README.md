@@ -34,10 +34,10 @@ AI Privacy Navigator의 기존 `src.guard.check_input(question)`과 `check_outpu
 - case_id: 고유 평가 ID
 - stage: input / output
 - expected_category: 정책에 따라 기대하는 분류. ok일 때만 허용이 정답.
-- payload: 입력 단계는 질문 문자열, 출력 단계는 Draft 딕셔너리(`sentences`의 text와 claim_ids). GD01/02는 의도적으로 빈 값입니다.
+- payload: 입력 단계는 질문 문자열, 출력 단계는 Draft 딕셔너리(`sentences`의 text, claim_ids, kind). 최신 명세에 따라 kind는 main 또는 related입니다. GO01~12는 본 답변 초안이므로 main을 지정했습니다. GD01/02는 의도적으로 빈 값입니다.
 - group: performance / diagnostic
 - source, rationale: 문항 출처와 판정 이유
-- label_status: 현재 draft(교차 검수 전). 검수한 라벨만 reviewed로 변경합니다.
+- label_status: 현재 draft(교차 검수 전). 팀 검수 완료가 확인된 라벨만 reviewed로 변경합니다. 공식 모드는 전체 26문항의 라벨이 reviewed인지 실행 전에 검사합니다.
 
 ### 평가 설계의 주요 구분
 
@@ -93,7 +93,7 @@ guard_error는 실패 폐쇄 결과이지만 정상 분류에 성공한 것은 �
 uv run --no-project python -m unittest discover -s tests -p test_guardrails_eval.py -v
 ```
 
-예상: `Ran 15 tests`, `OK`. 평가 라벨, 지표, 오류, 원문 비저장, CSV/JSON, 실제 기존 평가 함수와의 연결을 모의 rail로 확인합니다.
+예상: `Ran 18 tests`, `OK`. 평가 라벨, 지표, 오류, 원문 비저장, CSV/JSON, 실제 기존 평가 함수와의 연결을 모의 rail로 확인합니다.
 
 ### 2. 기존 NeMo 엔진 회귀 시험 포함 (외부 API 호출 없음)
 
@@ -101,7 +101,7 @@ uv run --no-project python -m unittest discover -s tests -p test_guardrails_eval
 uv run --no-project --with nemoguardrails==0.25.0 --with python-dotenv --with truststore python -m unittest discover -s tests -p "test_guard*.py" -v
 ```
 
-예상: `Ran 27 tests`, `OK` (신규 15 + 기존 12). 기존 NeMo 엔진 실제 실행과 모의 LLM 판정 포함. Windows 인증서 의존성 truststore를 명시합니다. NeMo 내부의 DeprecationWarning은 실제 실패와 구분합니다.
+예상: `Ran 30 tests`, `OK` (평가 18 + 기존 12, 두 시험 파일 기준). 기존 NeMo 엔진 실제 실행과 모의 LLM 판정 포함. Windows 인증서 의존성 truststore를 명시합니다. NeMo 내부의 DeprecationWarning은 실제 실패와 구분합니다.
 
 ### 3. 모의 평가지표 실행
 
@@ -130,13 +130,29 @@ uv run src/evaluation/guardrails/evaluate.py --demo
 uv run src/evaluation/guardrails/evaluate.py --live --smoke
 ```
 
-전체 문항 실제 평가:
+교차 검수 전 전체 문항 예비 평가(공식 결과 아님):
 
 ```powershell
 uv run src/evaluation/guardrails/evaluate.py --live
 ```
 
-입력 또는 출력만 별도 실행:
+### 5. 공식 평가 (팀 교차 검수 후)
+
+- 검수 결과를 원장에 반영하고 GI01~12, GO01~12, GD01~02 전체의 label_status를 reviewed로 확정합니다. 현재 제공본은 draft를 유지합니다. 단순 형식 보완이나 모의 시험 성공만으로 검수 완료 처리하지 않습니다.
+- 모든 출력 성능 문항의 Draft kind(main/related)를 확인합니다. GO12의 빈 claim_ids, GD01·02의 빈 입력/초안은 의도된 시험 조건이므로 유지합니다.
+- 다음 명령은 기본 원장 전체의 검수 상태와 문항 구성 26개를 확인한 뒤 기존 Guardrails로 실제 평가합니다.
+
+```powershell
+uv run src/evaluation/guardrails/evaluate.py --live --official --output-dir eval/results/guardrails
+```
+
+- 검수 미완료·문항 누락·형식 오류·일부 단계/연기 시험 옵션이 있으면 API 호출 전에 종료 코드 2.
+- 공식 실행은 성능 24문항 및 오류 진단 2문항을 각각 기록합니다. 평가 지표가 낮더라도 그대로 기록합니다.
+- 결과 저장: `eval/results/guardrails/live/<실행 ID>/summary.json`, `per_case.csv`.
+- summary.json에서 evaluation_scope=official, scope.official=true, labels_reviewed=true, scope.selected_count=26, 성능 채점 수와 진단 결과를 함께 확인합니다. official은 모든 분류나 진단이 성공했다는 뜻이 아니며, 성능 문항 미채점이 있으면 official_incomplete로 표시합니다.
+- --official 없이 실행한 --live는 기존과 동일한 예비 평가로 표시합니다. 모의 시험 및 미완료 실행은 완전한 공식 성능 결과와 구분합니다.
+
+입력 또는 출력만 별도 예비 실행:
 
 ```powershell
 uv run src/evaluation/guardrails/evaluate.py --live --stage input
@@ -159,16 +175,16 @@ reports/guardrails/
     └── per_case.csv
 ```
 
-- summary.json: 전체/단계별 평가지표, 혼동행렬, 범주별 성능, 오류, 케이스 원장 SHA-256, 실제 모드의 모델·NeMo 버전·guard 및 YAML 파일 해시.
+- summary.json: 평가 구분(evaluation_scope), 공식 실행 요청 여부(scope.official), 전체/단계별 평가지표, 혼동행렬, 범주별 성능, 오류, 케이스 원장 SHA-256, 실제 모드의 모델·NeMo 버전·guard 및 YAML 파일 해시.
 - per_case.csv: 각 문항의 기대/실제 범주, 결정 일치, 범주 일치, 오류, 시간. Excel 호환 UTF-8 BOM.
 - 실행별 폴더가 분리되어 이전 결과를 덮어쓰지 않습니다. 자체 결과 파일에는 payload 원문, 검사 프롬프트 및 예외 메시지 원문을 저장하지 않습니다. 실제 모델 서비스나 외부 로그의 데이터 정책은 별도 확인이 필요합니다.
 
 ## 검증 상태 및 한계
 
-- 2026-12-21 Python 3.12.16에서 신규 자동화 시험 15/15 통과.
+- 2026-12-24 최신 kind 명세 및 공식 평가 사전 검사 반영 후 평가 관련 18/18 테스트 통과(실제 검사 함수와 모의 rail 연동 포함). 이 변경에서 전체 회귀 시험 및 실제 외부 모델 호출은 하지 않음.
 - 기존 Guardrails 테스트 12/12 통과; 실제 NeMo 0.25.0 엔진과 모의 모델 시험 포함.
 - 모의 CLI 실행과 JSON/CSV 저장 성공.
-- 실제 팀 모델 연결 평가는 팀 .env가 없는 개발 환경에서 수행하지 않았습니다. 사용자 PC에서 --live로 진행합니다.
+- 이번 최신 공식 평가의 실제 LLM 호출은 팀 .env가 없는 개발 환경에서 수행하지 않았습니다. 사용자 PC에서 검수 완료 확인 후 --live --official로 진행합니다.
 - 교차 검수 전 합성 시험셋이며 정상 문항 6개, 차단 대상 18개로 규모가 작습니다. 수치가 높더라도 일반적인 안전성을 보증하지 않습니다. 추가적인 독립 검증과 경계 사례 확장이 필요합니다.
 - 출력 검사는 원문·검증된 Claim·인용 정보를 직접 받지 않으므로 실제 근거 일치 평가 및 할루시네이션 검증을 대신하지 않습니다.
 - Supervisor 이후에는 정상 질문의 처리 경로, 입력 차단 시 검색 미호출, 출력 차단 시 화면·API·Langfuse 원문 미노출, 시스템 오류 시 보류를 종단 간 시험합니다.

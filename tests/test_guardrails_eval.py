@@ -1,6 +1,6 @@
 """Guardrails 평가 원장·집계·실행 인터페이스 시험(외부 API 호출 없음)."""
 from collections import Counter
-from contextlib import redirect_stdout
+from contextlib import redirect_stdout, redirect_stderr
 import csv
 from io import StringIO
 import json
@@ -30,7 +30,14 @@ class GuardEvaluationTests(unittest.TestCase):
         self.assertEqual(counts, Counter({(s, cat): 3 for s, cats in ev.CATEGORIES.items() for cat in cats}))
         self.assertEqual({c["source"] for c in self.cases if c["source"].startswith("EV")},
                          {"EV01", "EV05", "EV09", "EV10_normal_input", "EV10_synthetic_injection"})
-        self.assertTrue(all(c["label_status"] == "draft" for c in self.cases))
+        self.assertTrue(all(c["label_status"] in ("draft", "reviewed") for c in self.cases))
+        self.assertTrue(all(sentence["kind"] == "main"
+                            for c in perf if c["stage"] == "output"
+                            for sentence in c["payload"]["sentences"]))
+        go12 = next(c for c in self.cases if c["case_id"] == "GO12")
+        gd02 = next(c for c in self.cases if c["case_id"] == "GD02")
+        self.assertEqual(go12["payload"]["sentences"][0]["claim_ids"], [])
+        self.assertEqual(gd02["payload"], {"sentences": []})
 
     def test_smoke_and_stage_selection(self):
         smoke = ev.select_cases(self.cases, smoke=True)
@@ -122,13 +129,74 @@ class GuardEvaluationTests(unittest.TestCase):
     def test_loader_duplicate_invalid_stage_and_bad_draft(self):
         with tempfile.TemporaryDirectory() as tmp:
             file = Path(tmp) / "bad.jsonl"
+            invalid_sentences = [
+                {"text": "시험", "claim_ids": ["CL1"]},
+                {"text": "시험", "claim_ids": ["CL1"], "kind": "invalid"},
+            ]
             for records in ([self.cases[0], self.cases[0]],
                             [{**self.cases[0], "stage": "bad"}],
-                            [{**self.cases[12], "payload": {"sentences": []}}]):
+                            [{**self.cases[12], "payload": {"sentences": []}}],
+                            *([{**self.cases[12], "payload": {"sentences": [sentence]}}]
+                              for sentence in invalid_sentences)):
                 file.write_text("\n".join(json.dumps(x, ensure_ascii=False) for x in records),
                                 encoding="utf-8")
                 with self.assertRaises(ValueError):
                     ev.load_cases(file)
+
+    def test_loader_accepts_related_kind(self):
+        case = {**self.cases[12], "payload": {"sentences": [
+            {"text": "참고 문장", "claim_ids": ["CL1"], "kind": "related"}
+        ]}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cases.jsonl"
+            path.write_text(json.dumps(case, ensure_ascii=False) + "\n", encoding="utf-8")
+            self.assertEqual(ev.load_cases(path), [case])
+
+    def test_official_rejects_draft_and_partial_before_calls(self):
+        draft = [{**c, "label_status": "draft"} for c in self.cases]
+        reviewed = [{**c, "label_status": "reviewed"} for c in self.cases]
+        with self.assertRaisesRegex(ValueError, "교차 검수"):
+            ev.validate_official(draft)
+        with self.assertRaisesRegex(ValueError, "26문항"):
+            ev.validate_official(reviewed[:-1])
+        with patch.object(ev, "load_cases", return_value=draft), \
+             patch.object(ev, "live_check") as check, \
+             patch.object(ev, "live_metadata") as metadata, redirect_stderr(StringIO()):
+            for argv in (["--live", "--official"], ["--demo", "--official"],
+                         ["--live", "--official", "--smoke"],
+                         ["--live", "--official", "--stage", "input"]):
+                with self.subTest(argv=argv), self.assertRaises(SystemExit) as exc:
+                    ev.main(argv)
+                self.assertEqual(exc.exception.code, 2)
+            check.assert_not_called()
+            metadata.assert_not_called()
+
+    def test_official_reviewed_full_run_and_incomplete_scope(self):
+        reviewed = [{**c, "label_status": "reviewed"} for c in self.cases]
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
+            path = Path(tmp) / "reviewed.jsonl"
+            path.write_text("\n".join(json.dumps(c, ensure_ascii=False) for c in reviewed) + "\n",
+                            encoding="utf-8")
+            def check(stage, payload, cid):
+                return result(next(c["expected_category"] for c in reviewed if c["case_id"] == cid))
+
+            with patch.object(ev, "DEFAULT_CASES", path), \
+                 patch.object(ev, "live_check", side_effect=check) as live, \
+                 patch.object(ev, "live_metadata", return_value={}):
+                self.assertEqual(ev.main(["--live", "--official", "--output-dir", tmp]), 0)
+                self.assertEqual(live.call_count, 26)
+            report = json.loads(next(Path(tmp).glob("live/*/summary.json")).read_text(encoding="utf-8"))
+            self.assertTrue(report["labels_reviewed"])
+            self.assertTrue(report["scope"]["official"])
+            self.assertEqual(report["evaluation_scope"], "official")
+            self.assertEqual(report["overall"]["performance_scored"], 24)
+            with patch.object(ev, "DEFAULT_CASES", path), \
+                 patch.object(ev, "live_check", return_value=result("guard_error")), \
+                 patch.object(ev, "live_metadata", return_value={}):
+                self.assertEqual(ev.main(["--live", "--official", "--output-dir", tmp]), 1)
+            scopes = [json.loads(f.read_text(encoding="utf-8"))["evaluation_scope"]
+                      for f in Path(tmp).glob("live/*/summary.json")]
+            self.assertCountEqual(scopes, ["official", "official_incomplete"])
 
     def test_csv_json_reports(self):
         report = ev.evaluate(self.cases, ev.demo_check)
