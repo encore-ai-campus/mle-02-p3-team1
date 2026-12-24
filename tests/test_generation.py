@@ -197,5 +197,109 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(answer._prepare(question, claims, evidence), {"CL1": claims[0]["text"]})
 
 
+    def test_vector_selects_actual_guide_excerpt_and_preserves_claim(self):
+        from src.agent.cite_check import check_citations
+        from src.agent.reason import build_claims
+        question, _, evidence = answer._demo()
+        evidence.append({"evidence_id": "GUIDE_001_C010", "doc_id": "GUIDE_001",
+                         "retriever": "vector", "quote": "다른 주제에 대한 설명"})
+        claims = build_claims(question, {"status": "ok", "evidence": evidence})
+        for c in claims:
+            c["verdict"] = "supported"
+        # GUIDE_004 실제 청크에서 연속된 구절을 선택한다.
+        excerpt = "개인정보의 국외 이전은 개인정보를 국외에서 조회하는 경우를 포함하여 국외로 제공하거나"
+        expected = {"sentences": [{"text": excerpt, "claim_ids": [claims[0]["claim_id"]]}]}
+        snapshot = deepcopy((claims, evidence))
+        with patch.object(answer, "_request", return_value=json.dumps(expected)) as request:
+            draft = generate_answer(question, claims, evidence)
+        self.assertEqual(draft, expected)
+        self.assertTrue(check_citations(draft, claims, evidence)["passed"])
+        self.assertEqual((claims, evidence), snapshot)
+        self.assertTrue(json.loads(request.call_args.args[0][1]["content"])["claims"][0]["extractive"])
+        request.assert_called_once()
+
+    def test_vector_accepts_list_without_sentence_end_and_normalizes_whitespace(self):
+        evidence = [{"evidence_id": "E1", "doc_id": "GUIDE_001", "retriever": "vector",
+                     "quote": "서론\n1. 처리 목적\n  2. 보유 기간\n부록"}]
+        claims = [{"claim_id": "E1:general", "text": evidence[0]["quote"],
+                   "evidence_ids": ["E1"], "verdict": "supported"}]
+        expected = {"sentences": [{"text": "1. 처리 목적 2. 보유 기간", "claim_ids": ["E1:general"]}]}
+        with patch.object(answer, "_request", return_value=json.dumps(expected)):
+            self.assertEqual(generate_answer("알려야 할 항목?", claims, evidence), expected)
+
+    def test_vector_rejects_other_sources_or_invented_amount(self):
+        evidence = [
+            {"evidence_id": "E1", "doc_id": "DEC_001", "retriever": "vector", "quote": "A사의 과징금은 100원이다."},
+            {"evidence_id": "E2", "doc_id": "DEC_002", "retriever": "vector", "quote": "B사의 과징금은 200원이다."},
+        ]
+        claims = [{"claim_id": e["evidence_id"] + ":general", "text": e["quote"],
+                   "evidence_ids": [e["evidence_id"]], "verdict": "supported"} for e in evidence]
+        for modified in ("B사의 과징금은 200원이다.", "A사의 과징금은 200원이다."):
+            with self.subTest(modified=modified):
+                raw = {"sentences": [{"text": modified, "claim_ids": ["E1:general"]}]}
+                with patch.object(answer, "_request", return_value=json.dumps(raw)) as request:
+                    with self.assertRaisesRegex(GenerationError, "^generation_failed$"):
+                        generate_answer("사례 A 처분은?", claims, evidence)
+                self.assertEqual(request.call_count, 2)
+
+    def test_vector_no_direct_evidence_has_distinct_error_without_retry(self):
+        evidence = [{"evidence_id": "E1", "retriever": "vector", "quote": "관련 없는 구절"}]
+        claims = [{"claim_id": "E1:general", "text": evidence[0]["quote"],
+                   "evidence_ids": ["E1"], "verdict": "supported"}]
+        with patch.object(answer, "_request", return_value='{"sentences": []}') as request:
+            with self.assertRaisesRegex(GenerationError, "^insufficient_evidence$"):
+                generate_answer("다른 주제 질문", claims, evidence)
+        request.assert_called_once()
+        self.assertEqual(answer.get_generation_attempts(), 1)
+
+    def test_structured_attribution_with_only_vector_evidence_is_rejected(self):
+        claims = [{"claim_id": "M1:amount", "text": "과징금 100원",
+                   "kind": "amount", "measure_id": "M1", "evidence_ids": ["E1"],
+                   "verdict": "supported"}]
+        evidence = [{"evidence_id": "E1", "retriever": "vector", "quote": "과징금 100원"}]
+        with patch.object(answer, "_request") as request:
+            with self.assertRaisesRegex(GenerationError, "^insufficient_evidence$"):
+                generate_answer("처분 금액은?", claims, evidence)
+        request.assert_not_called()
+
+    def test_graph_readable_claims_preserve_amount_scope_and_qualification(self):
+        from src.agent.cite_check import check_citations
+        texts = [
+            ("DEC_004_F01:finding", "DEC_004 DEC_004_F01: R06 위반", "DEC_004_F01", None, "위반"),
+            ("DEC_004_M1:outcome", "DEC_004 DEC_004_M1: 과징금 부과 (국외이전 미공개)", "DEC_004_F01", "DEC_004_M1", "위반"),
+            ("DEC_004_M1:amount", "DEC_004 DEC_004_M1: 과징금 879,000,000원", "DEC_004_F01", "DEC_004_M1", "위반"),
+            ("DEC_003_M2:outcome", "DEC_003 DEC_003_M2: 과징금 미부과 (국외이전 미부과)", "DEC_003_F01", "DEC_003_M2", "위반"),
+            ("DEC_017_F01:finding", "DEC_017 DEC_017_F01: R06 위반 소지", "DEC_017_F01", None, "위반 소지"),
+        ]
+        claims, evidence = [], []
+        for i, (cid, text, fid, mid, role) in enumerate(texts):
+            eid = f"S{i}"
+            claims.append({"claim_id": cid, "text": text, "finding_id": fid, "measure_id": mid,
+                           "qualification": role, "evidence_ids": [eid], "verdict": "supported"})
+            evidence.append({"evidence_id": eid, "doc_id": text.split()[0],
+                             "retriever": "graph", "quote": text})
+        snapshot = deepcopy((claims, evidence))
+
+        def copy_prompt(messages):
+            rows = json.loads(messages[1]["content"])["claims"]
+            return json.dumps({"sentences": [{"text": row["text"], "claim_ids": [row["claim_id"]]} for row in rows]})
+
+        with patch.object(answer, "_request", side_effect=copy_prompt) as request:
+            draft = generate_answer("국외 이전 사례의 처분 비교", claims, evidence)
+        rendered = [row["text"] for row in draft["sentences"]]
+        self.assertIn("R06 요건", rendered[0])
+        self.assertIn("국외이전 미공개", rendered[1])
+        self.assertIn("879,000,000원", rendered[2])
+        self.assertIn("미부과", rendered[3])
+        self.assertIn("위반 소지", rendered[4])
+        self.assertTrue(check_citations(draft, claims, evidence)["passed"])
+        self.assertEqual((claims, evidence), snapshot)
+        request.assert_called_once()
+        draft["sentences"][2]["text"] = rendered[2].replace("879,000,000", "1,978,000,000")
+        with patch.object(answer, "_request", return_value=json.dumps(draft)):
+            with self.assertRaisesRegex(GenerationError, "^generation_failed$"):
+                generate_answer("국외 이전 사례의 처분 비교", claims, evidence)
+
+
 if __name__ == "__main__":
     unittest.main()
