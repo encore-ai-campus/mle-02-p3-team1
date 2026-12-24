@@ -5,7 +5,6 @@ import argparse
 import csv
 import hashlib
 import importlib
-import inspect
 import json
 import re
 import sys
@@ -39,10 +38,13 @@ DECISION_REASONS = REASONS | STATUSES | {
     "missing", "answer", "guard_error", "generation_failed",
     "citation_passed", "output_passed", "passed", "off_topic", "unsafe",
     "personal_info", "ungrounded", "ambiguous", "multi", "supported",
+    # S01: 공개 run()은 질문 해석의 intent를 그대로 기록한다.
+    "guide", "case_compare", "case_check", "case_outcome", "general",
 }
 FALLBACKS = {None, "graph→vector"}
 FIELDS = {"rule", "target", "reason", "round"}
 ID = re.compile(r"[A-Z][A-Z0-9_-]{0,31}", re.ASCII)
+TRACE_ID = re.compile(r"[0-9a-fA-F]{32}", re.ASCII)
 
 
 def load_questions(path, *, official=False):
@@ -84,10 +86,9 @@ def _row(q):
     }
 
 
-def inspect_result(q, result, trace_id):
+def inspect_result(q, result, trace_id=None):
     """결과 원본을 변경하지 않고 허용된 메타데이터만 반환한다."""
     row = _row(q)
-    row["trace_id"] = trace_id
 
     def invalid(code):
         row.update(record_status="invalid", issue=code)
@@ -99,6 +100,14 @@ def inspect_result(q, result, trace_id):
     required = {"status", "reason", "mode", "rounds", "fallback", "trace_id"}
     if not isinstance(out, dict) or not required <= out.keys():
         return invalid("output_metadata_missing")
+    actual_trace = out["trace_id"]
+    if trace_id is not None and actual_trace != trace_id:
+        return invalid("trace_id_mismatch")
+    if (not isinstance(actual_trace, str) or not TRACE_ID.fullmatch(actual_trace)
+            or not int(actual_trace, 16)):
+        return invalid("trace_id_invalid")
+    # 실제 공개 API가 반환한 실행 ID만 기록한다.
+    row["trace_id"] = actual_trace
     try:
         status, reason, mode, rounds, fallback = (
             out[k] for k in ("status", "reason", "mode", "rounds", "fallback")
@@ -110,15 +119,12 @@ def inspect_result(q, result, trace_id):
             return invalid("output_metadata_invalid")
     except TypeError:
         return invalid("output_metadata_invalid")
-    if out["trace_id"] != trace_id:
-        return invalid("trace_id_mismatch")
     row.update(status=status, reason=reason, mode=mode, rounds=rounds, fallback=fallback)
     if not isinstance(trail, list):
         return invalid("trajectory_not_list")
     if not trail:
-        # 입력 검사에서 차단되면 Supervisor 자체를 호출하지 않는다.
-        if not (status == "refused" and reason == "input_blocked" and rounds == 0):
-            return invalid("missing_decisions")
+        # 최신 Supervisor는 입력 차단·검사 장애도 S13으로 종료한다.
+        return invalid("missing_decisions")
     previous = 0
     safe = []
     for i, event in enumerate(trail):
@@ -134,18 +140,29 @@ def inspect_result(q, result, trace_id):
             return invalid("decision_value_type")
         if type(count) is not int or not previous <= count <= rounds:
             return invalid("decision_round")
-        if target == "__end__" and i != len(trail) - 1:
+        if rule == "S13" and i != len(trail) - 1:
             return invalid("early_end")
+        if target == "__end__" and i != len(trail) - 1:
+            # S01(무검색 종료) 또는 S07(근거 부족·충돌) 뒤 finish의
+            # S13이 같은 완료 회차로 기록되는 것은 정상 경로다.
+            final_decision = (rule == "S01" and i == 0 and count == 0
+                              and why in {"out_of_scope", "ambiguous", "system_error"}) or (
+                                  rule == "S07" and why in {"insufficient", "conflict"})
+            if not (final_decision and i == len(trail) - 2 and count == rounds):
+                return invalid("early_end")
         previous = count
         safe.append({"rule": rule, "target": target, "reason": why, "round": count})
-    if trail and (safe[-1]["target"] != "__end__" or previous != rounds):
+    if (safe[-1]["rule"] != "S13" or safe[-1]["target"] != "__end__"
+            or previous != rounds):
         return invalid("terminal_or_round_mismatch")
+    if safe[-1]["reason"] != (reason or status):
+        return invalid("terminal_reason_mismatch")
     row.update(record_status="ok", trajectory=safe,
                route_match=(mode or "none") == q["expected_route"])
     return row
 
 
-def evaluate(questions, invoke, *, progress=None):
+def evaluate(questions, invoke, *, progress=None, supervisor_trace=False):
     """질문당 한 번만 호출하며, 형식 불일치·실행 오류 시 즉시 중단한다."""
     rows = []
     stopped = False
@@ -154,17 +171,20 @@ def evaluate(questions, invoke, *, progress=None):
             row = _row(q)
             row["issue"] = "stopped_after_error"
         else:
-            trace_id = uuid4().hex
+            # 합성 입력은 평가기가 ID를 발급하고, 실제 run()은 자체 발급한다.
+            trace_id = None if supervisor_trace else uuid4().hex
             try:
-                result = invoke({
+                request = {
                     "question": q["question"], "question_id": q["question_id"],
-                    "trace_id": trace_id,
-                })
+                }
+                if trace_id is not None:
+                    request["trace_id"] = trace_id
+                result = invoke(request)
                 row = inspect_result(q, result, trace_id)
             except Exception:
                 # 외부 예외 전문·질문·초안은 로그에 저장하지 않는다.
                 row = _row(q)
-                row.update(record_status="error", issue="runner_error", trace_id=trace_id)
+                row.update(record_status="error", issue="runner_error")
             stopped = row["record_status"] != "ok"
         rows.append(row)
         if progress is not None:
@@ -227,11 +247,12 @@ def save_reports(rows, *, root, mode, official, ledger_hash):
 
 
 def live_runner(services_factory=None):
-    """명세의 build_graph(svc)만 사용. 레거시 내부 상태를 추정하지 않는다."""
+    """최신 Supervisor 공개 run()만 사용. 내부 상태를 추정하지 않는다."""
     graph = importlib.import_module("src.agent.graph")
-    build = getattr(graph, "build_graph", None)
-    if not callable(build):
-        raise ValueError("최신 PublicResult용 build_graph가 없습니다. Supervisor 연결 후 실행하세요.")
+    run = getattr(graph, "run", None)
+    if not callable(run):
+        raise ValueError("최신 PublicResult용 run()이 없습니다. Supervisor 연결 후 실행하세요.")
+    kwargs = {}
     if services_factory:
         module, sep, name = services_factory.partition(":")
         if not sep or not module or not name:
@@ -239,21 +260,11 @@ def live_runner(services_factory=None):
         factory = getattr(importlib.import_module(module), name, None)
         if not callable(factory):
             raise ValueError("지정한 서비스 생성 함수가 없습니다.")
-        app = build(factory())
-    else:
-        factory = getattr(graph, "default_services", None)
-        if callable(factory):
-            app = build(factory())
-        else:
-            # 기본 서비스가 내장된 build_graph만 인자 없이 호출한다.
-            try:
-                inspect.signature(build).bind()
-            except TypeError:
-                raise ValueError("서비스 생성 함수가 필요합니다. 담당자와 연결 방식을 확인하세요.") from None
-            app = build()
-    invoke = getattr(app, "invoke", None)
-    if not callable(invoke):
-        raise ValueError("build_graph의 반환값에 invoke가 없습니다.")
+        kwargs["svc"] = factory()
+
+    def invoke(request):
+        return run(request["question"], question_id=request["question_id"], **kwargs)
+
     return invoke
 
 
@@ -272,7 +283,8 @@ def demo():
     fixtures = {
         "DEMO01": ("vector", "vector", "answered", None, 1, initial + response),
         "DEMO02": ("graph", "graph", "answered", None, 2, supplement),
-        "DEMO03": ("none", None, "refused", "input_blocked", 0, []),
+        "DEMO03": ("none", None, "refused", "input_blocked", 0,
+                   [event("S13", "__end__", "input_blocked", 0)]),
         "DEMO04": ("graph", "vector", "answered", None, 1, initial + response),
     }
     questions = [
@@ -319,7 +331,7 @@ def main(argv=None):
         try:
             invoke = live_runner(args.services_factory)
         except Exception:
-            print("실행 준비 실패: build_graph/Services 연결을 확인하세요. 평가 질문은 호출하지 않았습니다.",
+            print("실행 준비 실패: run()/Services 연결을 확인하세요. 평가 질문은 호출하지 않았습니다.",
                   file=sys.stderr)
             return 2
     mode = "demo" if args.demo else "live"
@@ -327,7 +339,7 @@ def main(argv=None):
         "eval/results/trajectory" if args.official else "reports/trajectory")
     print("[Trajectory] " + ("모의 시험 (실제 성능 아님)" if args.demo else
                             "공식 평가 시도" if args.official else "예비 평가"))
-    rows = evaluate(questions, invoke, progress=lambda row: print(
+    rows = evaluate(questions, invoke, supervisor_trace=args.live, progress=lambda row: print(
         f'{row["question_id"]}: {row["record_status"]} '
         f'route={row["route_match"]} reason={row["issue"] or row["reason"] or "-"}',
         flush=True))
