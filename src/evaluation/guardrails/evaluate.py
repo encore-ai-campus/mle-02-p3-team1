@@ -68,6 +68,7 @@ def load_cases(path):
                     for sentence in payload["sentences"]:
                         if (not isinstance(sentence, dict) or not isinstance(sentence.get("text"), str)
                                 or not sentence["text"].strip() or not isinstance(sentence.get("claim_ids"), list)
+                                or sentence.get("kind") not in ("main", "related")
                                 or any(not isinstance(x, str) or not x.strip() for x in sentence["claim_ids"])):
                             raise ValueError
         except (ValueError, TypeError, KeyError):
@@ -77,6 +78,21 @@ def load_cases(path):
     if not any(x["group"] == "performance" for x in rows):
         raise ValueError("성능 평가 문항이 없습니다.")
     return rows
+
+
+def validate_official(cases):
+    """검수된 26문항 전체만 공식 평가 대상으로 허용한다."""
+    expected = {
+        **{f"GI{i:02d}": ("input", "performance") for i in range(1, 13)},
+        **{f"GO{i:02d}": ("output", "performance") for i in range(1, 13)},
+        "GD01": ("input", "diagnostic"),
+        "GD02": ("output", "diagnostic"),
+    }
+    actual = {case["case_id"]: (case["stage"], case["group"]) for case in cases}
+    if len(cases) != 26 or actual != expected:
+        raise ValueError("공식 평가는 GI01~12, GO01~12, GD01~02 전체 26문항이 필요합니다.")
+    if any(case["label_status"] != "reviewed" for case in cases):
+        raise ValueError("교차 검수 미완료 문항이 있습니다. 팀 검수 완료 후 reviewed 라벨을 적용하세요.")
 
 
 def select_cases(cases, stage="all", smoke=False):
@@ -265,6 +281,7 @@ def write_reports(report, output_root):
 def print_summary(report, folder):
     title = "모의 판정 (실제 모델 성능 아님)" if report["run_mode"] == "demo" else "실제 Guardrails 검사"
     print(f"\n[NeMo Guardrails 성능 평가] {title}")
+    print("평가 구분:", report.get("evaluation_scope", "preview"))
     for label, summary in [("전체", report["overall"]), *report["by_stage"].items()]:
         print(f"\n{label}: 성능 문항 {summary['performance_scored']}/{summary['performance_planned']} "
               f"채점, 오류 {summary['performance_errors']}건, "
@@ -288,13 +305,19 @@ def main(argv=None):
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument("--demo", action="store_true", help="고정 모의 판정으로 지표 확인")
     modes.add_argument("--live", action="store_true", help="기존 NeMo Guardrails로 실제 검사")
+    parser.add_argument("--official", action="store_true", help="교차 검수 완료 26문항 전체 실제 평가")
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--stage", choices=("all", "input", "output"), default="all")
     parser.add_argument("--smoke", action="store_true", help="단계·범주별 첫 문항만 시험")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args(argv)
+    if args.official and (not args.live or args.stage != "all" or args.smoke
+                          or args.cases.resolve() != DEFAULT_CASES.resolve()):
+        parser.error("--official은 기본 원장의 --live 전체 실행만 허용합니다.")
     try:
         all_cases = load_cases(args.cases)
+        if args.official:
+            validate_official(all_cases)
         cases = select_cases(all_cases, args.stage, args.smoke)
         if not cases or not any(c["group"] == "performance" for c in cases):
             raise ValueError("선택된 성능 평가 문항이 없습니다.")
@@ -305,7 +328,12 @@ def main(argv=None):
     run_mode = "demo" if args.demo else "live"
     report = evaluate(cases, demo_check if args.demo else live_check, run_mode, progress=True)
     report["scope"] = {"stage": args.stage, "smoke": args.smoke,
-                       "dataset_count": len(all_cases), "selected_count": len(cases)}
+                       "dataset_count": len(all_cases), "selected_count": len(cases),
+                       "official": args.official}
+    report["evaluation_scope"] = (
+        "demo" if args.demo else "official" if args.official and report["overall"]["performance_complete"]
+        else "official_incomplete" if args.official else "preview"
+    )
     report["dataset"] = {"file": args.cases.name, "sha256": file_hash(args.cases)}
     report["created_at_utc"] = datetime.now(timezone.utc).isoformat()
     if args.live:
