@@ -12,7 +12,7 @@ from langgraph.graph import END, START, StateGraph
 
 from src.agent.cite_check import check_citations
 from src.agent.reason import build_claims
-from src.agent.state import AgentState, FinalOutput, SearchPlan
+from src.agent.state import AgentState, FinalOutput, SearchPlan, PublicResult
 from src.agent.verify import verify_claims
 
 MAX_ROUNDS = 2
@@ -49,13 +49,15 @@ class SupervisorServices:
 
 def default_services() -> SupervisorServices:
     """실제 함수를 붙인다. 입력·출력 검사와 생성은 성현님 모듈을 그대로 쓴다."""
+    from src.agent.interpret import interpret
     from src.agent.search import build_search
     from src.guard import check_input, check_output
     from src.generation import generate_answer
 
     search_graph = build_search()
     return SupervisorServices(check_input=check_input, search=search_graph.invoke,
-                              generate_answer=generate_answer, check_output=check_output)
+                              generate_answer=generate_answer, check_output=check_output,
+                              plan_llm=interpret)
 
 
 def make_plan(state: AgentState, llm: Optional[Callable] = None) -> SearchPlan:
@@ -77,14 +79,26 @@ def make_plan(state: AgentState, llm: Optional[Callable] = None) -> SearchPlan:
     plan: SearchPlan = {"intent": intent, "requested_parts": parts, "mode": None, "template": None,
                         "doc_id": doc_id, "req": req, "issue_id": None, "search_query": q,
                         "alternate_query": None, "round": 1, "reason": "initial"}
-    if llm:
-        plan.update({k: v for k, v in (llm(q) or {}).items() if k in plan and v is not None})
+    if llm is not None:
+        interpreted = llm(q)
+        fields = {"intent", "requested_parts", "doc_id", "req", "issue_id",
+                  "search_query", "alternate_query"}
+        if not isinstance(interpreted, dict) or set(interpreted) != fields:
+            raise ValueError("invalid_interpretation")
+        # None도 유지한다. 기존 규칙의 다른 사건 ID를 물려받지 않는다.
+        plan.update(interpreted)
+        if plan["intent"] == "case_compare" and plan["doc_id"]:
+            from src.agent.interpret import resolve_case_requirement
+            plan["req"] = resolve_case_requirement(plan["doc_id"], plan["issue_id"], plan["req"])
+            if not plan["req"]:
+                plan["intent"] = "ambiguous"
     return plan
 
 
-def _log(state: AgentState, rule: str, why: str) -> list[dict]:
+def _log(state: AgentState, rule: str, why: str, target: str) -> list[dict]:
     return list(state.get("trajectory") or []) + [
-        {"stage": "supervisor", "rule": rule, "reason": why, "round": len(state.get("results") or [])}]
+        {"stage": "supervisor", "rule": rule, "target": target,
+         "reason": why, "round": len(state.get("results") or [])}]
 
 
 def _emit(trace, event: dict) -> None:
@@ -106,7 +120,7 @@ def _final(state: AgentState, status: str, reason: Optional[str], answer: Option
     verification = state.get("verification") or {}
     result = state.get("result") or {}
     claims = {c["claim_id"]: c for c in state.get("claims") or []}
-    omitted = [{"claim_id": r["claim_id"], "text": (claims.get(r["claim_id"]) or {}).get("text", ""),
+    omitted = [{"claim_id": r["claim_id"], "text": (claims.get(r["claim_id"]) or {}).get("text", r.get("text", "")),
                 "reason": r["reason"],
                 "evidence_ids": (claims.get(r["claim_id"]) or {}).get("evidence_ids", [])}
                for r in verification.get("rejected") or []] if status in ("partial", "hold") else []
@@ -141,7 +155,12 @@ def build_supervisor(svc: Optional[SupervisorServices] = None, trace=None):
         return {"input_guard": guard, "trace_id": trace_id, "stage": "input_guard"}
 
     def plan(state: AgentState) -> dict:
-        p = make_plan(state, svc.plan_llm)
+        try:
+            p = make_plan(state, svc.plan_llm)
+        except Exception:
+            _emit(trace, {"rule": "S01", "target": "__end__", "reason": "system_error", "round": 0})
+            return {"plan": None, "failure": "system_error", "stage": "plan",
+                    "trajectory": _log(state, "S01", "system_error", "__end__")}
         if p["intent"] == "out_of_scope":
             _emit(trace, {"rule": "S01", "target": "__end__", "reason": "out_of_scope", "round": 0})
         elif p["intent"] == "ambiguous":
@@ -149,7 +168,8 @@ def build_supervisor(svc: Optional[SupervisorServices] = None, trace=None):
         else:
             _emit(trace, {"rule": "S01", "target": "search", "reason": "initial", "round": 0})
         return {"plan": p, "task": "initial", "stage": "plan",
-                "trajectory": _log(state, "S01", f"intent={p['intent']}")}
+                "trajectory": _log(state, "S01", p["intent"],
+                                   "__end__" if p["intent"] in ("out_of_scope", "ambiguous") else "search")}
 
     def search(state: AgentState) -> dict:
         started = time.perf_counter()
@@ -175,7 +195,15 @@ def build_supervisor(svc: Optional[SupervisorServices] = None, trace=None):
                       "elapsed_ms": _ms(started)})
         started = time.perf_counter()
         verification = verify_claims(state["question"], claims, result, rounds,
-                                     target_req=(state.get("plan") or {}).get("req"))
+                                     target_req=(state.get("plan") or {}).get("req"),
+                                     plan=state.get("plan"))
+        if verification["next_action"] == "research":
+            p = state.get("plan") or {}
+            norm = lambda q: " ".join((q or "").split()).casefold()
+            used = {norm(p.get("search_query"))} | {norm(t.get("query")) for t in state.get("trajectory") or []}
+            alt = norm(p.get("alternate_query"))
+            if not alt or alt in used:
+                verification["next_action"] = "answer" if verification["allowed_claims"] else "hold"
         by_id = {c["claim_id"]: c for c in claims}
         accepted = [e for c in verification.get("allowed_claims") or [] for e in c.get("evidence_ids") or []]
         rejected = [e for r in verification.get("rejected") or []
@@ -192,7 +220,7 @@ def build_supervisor(svc: Optional[SupervisorServices] = None, trace=None):
             target, why = "__end__", verification.get("status")
         _emit(trace, {"rule": "S07", "target": target, "reason": why, "round": rounds})
         return {"claims": claims, "verification": verification, "stage": "verify",
-                "trajectory": _log(state, "S07", f"{verification['status']}→{verification['next_action']}")}
+                "trajectory": _log(state, "S07", why, target)}
 
     def generate(state: AgentState) -> dict:
         v = state["verification"]
@@ -200,14 +228,17 @@ def build_supervisor(svc: Optional[SupervisorServices] = None, trace=None):
         evidence = state["result"]["evidence"]
         attempts, draft = 1, None  # generate_answer 안에서 이미 1회 재시도함(최초+1회) → 여기선 한 번만 부름
         started = time.perf_counter()
+        failure = "system_error"
         try:
             draft = svc.generate_answer(state["question"], claims, evidence)
-        except Exception:
+        except Exception as exc:
+            if str(exc) in ("insufficient_evidence", "no_supported_claims"):
+                failure = "insufficient_evidence"
             draft = None
         _emit(trace, {"stage": "generate", "attempts": attempts,
                       "code": "ok" if draft is not None else "generation_failed", "elapsed_ms": _ms(started)})
         if draft is None:
-            return {"attempts": attempts, "draft": None, "failure": "system_error", "stage": "generate"}
+            return {"attempts": attempts, "draft": None, "failure": failure, "stage": "generate"}
         started = time.perf_counter()
         cite = check_citations(draft, claims, evidence)
         _emit(trace, {"stage": "cite_check", "code": "ok" if cite["passed"] else "citation_failed",
@@ -257,7 +288,14 @@ def build_supervisor(svc: Optional[SupervisorServices] = None, trace=None):
             citations = [{"no": n, "evidence_id": e, "doc_id": evidence[e]["doc_id"], "title": evidence[e]["title"],
                           "url": evidence[e]["url"], "quote": evidence[e]["quote"], "page": evidence[e]["page"]}
                          for n, e in enumerate(ids, 1)]
-            answer = " ".join(s["text"] for s in state["draft"]["sentences"])
+            numbers = {e: i for i, e in enumerate(ids, 1)}
+            rendered = []
+            for sentence in state["draft"]["sentences"]:
+                sentence_ids = list(dict.fromkeys(e for cid in sentence["claim_ids"]
+                                                   for e in claims[cid]["evidence_ids"]))
+                markers = "".join(f"[{numbers[e]}]" for e in sentence_ids)
+                rendered.append(f"{sentence['text']} {markers}".rstrip())
+            answer = " ".join(rendered)
             out = _final(state, "answered" if v.get("status") == "sufficient" else "partial", None,
                          answer, citations)
         else:
@@ -265,12 +303,14 @@ def build_supervisor(svc: Optional[SupervisorServices] = None, trace=None):
             out = _final(state, "hold", reason)
         _emit(trace, {"rule": "S13", "target": "__end__", "reason": out["reason"] or out["status"],
                       "round": out["rounds"]})
-        return {"output": out, "stage": "finish", "trajectory": _log(state, "S13", out["status"])}
+        return {"output": out, "stage": "finish", "trajectory": _log(state, "S13", out["reason"] or out["status"], "__end__")}
 
     def after_guard(state: AgentState) -> str:
         return "plan" if (state.get("input_guard") or {}).get("allowed") else "finish"
 
     def after_plan(state: AgentState) -> str:
+        if state.get("failure"):
+            return "finish"
         return "finish" if state["plan"]["intent"] in ("out_of_scope", "ambiguous") else "search"
 
     def after_search(state: AgentState) -> str:
@@ -282,12 +322,12 @@ def build_supervisor(svc: Optional[SupervisorServices] = None, trace=None):
                               and (result.get("status") == "empty" or result.get("error_code") == "query_error"))
         if first_graph_failed and state.get("task") == "initial":
             return "fallback"
-        return "verify" if result.get("evidence") else "finish"
+        return "verify" if result else "finish"
 
     def to_fallback(state: AgentState) -> dict:
         _emit(trace, {"rule": "S04", "target": "search", "reason": "fallback", "round": 1,
                       "fallback": "graph→vector"})
-        return {"task": "fallback", "trajectory": _log(state, "S04", "첫 그래프 0건·쿼리 오류→벡터 전환")}
+        return {"task": "fallback", "trajectory": _log(state, "S04", "fallback", "search")}
 
     def after_verify(state: AgentState) -> str:
         v = state["verification"]
@@ -296,7 +336,7 @@ def build_supervisor(svc: Optional[SupervisorServices] = None, trace=None):
         return "generate" if v["allowed_claims"] else "finish"
 
     def to_supplement(state: AgentState) -> dict:
-        return {"task": "supplement", "trajectory": _log(state, "S08", "누락 보완 검색")}
+        return {"task": "supplement", "trajectory": _log(state, "S08", "supplement", "search")}
 
     g = StateGraph(AgentState)
     for name, fn in (("input_guard", input_guard), ("plan", plan), ("search", search),
@@ -315,8 +355,8 @@ def build_supervisor(svc: Optional[SupervisorServices] = None, trace=None):
     return g.compile()
 
 
-def run(question: str, svc: Optional[SupervisorServices] = None, question_id: Optional[str] = None) -> FinalOutput:
-    """질문 하나를 처음부터 끝까지 돌려 FinalOutput을 돌려준다. 실행 기록은 Langfuse에 남긴다."""
+def run(question: str, svc: Optional[SupervisorServices] = None, question_id: Optional[str] = None) -> PublicResult:
+    """질문 하나를 실행해 FinalOutput과 공개 결정 기록을 반환한다. Langfuse에 실행을 기록한다."""
     trace = None
     try:
         from src.trace.langfuse_trace import TraceRecorder
@@ -328,8 +368,12 @@ def run(question: str, svc: Optional[SupervisorServices] = None, question_id: Op
                          "trace_id": trace.trace_id if trace is not None else None}
     output = None
     try:
-        output = build_supervisor(svc, trace).invoke(state)["output"]
-        return output
+        final_state = build_supervisor(svc, trace).invoke(state)
+        output = final_state["output"]
+        trajectory = [{k: event[k] for k in ("rule", "target", "reason", "round")}
+                      for event in final_state.get("trajectory") or []
+                      if event.get("rule") and event.get("target") in ("search", "assessment", "response", "__end__")]
+        return {"output": output, "trajectory": trajectory}
     finally:
         if trace is not None:
             try:
