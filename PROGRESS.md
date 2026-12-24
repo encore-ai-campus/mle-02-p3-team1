@@ -34,7 +34,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 
 ### M5 RAGAS
 - [x] M5 벡터 기준선 구현 및 예비 평가 | 12/23
-- [ ] M5 벡터 기준선 공식 평가(최종 24문항 교차 검수·고정 후) | 12/23
+- [x] M5 벡터 기준선 공식 평가(최종 24문항 교차 검수·고정 후) | 12/23
 - [ ] M5 RAGAS 비교 평가·실패 원인 분석 | 12/24
 - [ ] M5 독립 평가 24문항 재실행 | 12/25
 - [ ] M5 RAGAS·검색 리포트 | 12/26
@@ -42,8 +42,8 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 ### M6 Guardrails
 - [x] M6 NeMo Guardrails 입력·출력 검사 구현·개별 테스트 및 README 작성 | 12/22
 - [x] M6 Guardrails 평가 기능 구현 및 예비 평가 | 12/21
-- [ ] M6 Guardrails 공식 평가(검수된 평가 문항 기준) | 12/24
-- [ ] M6 Guardrails 리포트 | 12/26
+- [x] M6 Guardrails 공식 평가(검수된 평가 문항 기준) | 12/24
+- [x] M6 Guardrails 리포트 | 12/26
 
 ### M7 Supervisor·Langfuse
 - [x] M7 Supervisor·서브그래프 구조 설계, 설계 문서 반영 | 12/21
@@ -71,7 +71,8 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 ### 12/24
 - README에 UI 사용법·디버깅·시연·회고·한계 절 추가, 프로젝트 구조·역할·문서 목록을 main 파일 기준으로 정정.
 - Supervisor 실행에 Langfuse 기록 모듈 연결(단계·분기 기록, 실행 Trace ID로 기록 조회).
-
+- 최종 24문항 기준 벡터 단독 검색 공식 평가 수행 및 결과 저장.
+- 검수된 평가 문항 기준 Guardrails 공식 평가 수행 및 결과 리포트 작성.
 ### 12/23
 - 평가 질문 24문항 교차 검수·고정 및 평가 질문 원장 작성(`eval/questions_eval.jsonl`).
 - 답변 생성 인터페이스 보완 및 모듈 단위 시험.
