@@ -50,7 +50,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - [x] M7 Supervisor 연결(서브그래프 호출·보완 검색·종료) | 12/22
 - [x] M7 Langfuse 추적 기능 구현·Trace 조회·단위 테스트 | 12/23
 - [x] M7 Langfuse 실제 Supervisor 연결·단계별 기록 확인 | 12/23
-- [ ] M7 trajectory 기록 | 12/24
+- [x] M7 trajectory 기록 | 12/24
 - [ ] M7 오류 원인 분석·수정 | 12/25
 - [ ] M7 trajectory 리포트 | 12/26
 
