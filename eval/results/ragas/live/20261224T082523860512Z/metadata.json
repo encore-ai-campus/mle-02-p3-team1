@@ -1,0 +1,9 @@
+{
+  "commit": "293227e69a7a79ae5a5637985b2c993bf22b5cdb",
+  "ledger_sha256": "7c0b180441d082c581b4007ac0963cdb1ca24bd7a07a77ea9ef07679595ade01",
+  "judge_model": "gpt-6.1-terra",
+  "judge_embedding": "text-embedding-3-small",
+  "primary_count": 16,
+  "all_questions": 24,
+  "condition": "동일 Supervisor·생성·검증, 벡터 암은 그래프 호출 차단"
+}

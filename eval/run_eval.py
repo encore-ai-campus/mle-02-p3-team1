@@ -133,6 +133,12 @@ def score_rows(rows, judge_model):
     from ragas.metrics import Faithfulness, AnswerRelevancy
     from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
+    class DefaultTemperatureJudge(ChatOpenAI):
+        def _get_request_payload(self, *args, **kwargs):
+            payload = super()._get_request_payload(*args, **kwargs)
+            payload.pop('temperature', None)
+            return payload
+
     selected = [r for r in rows if eligible(r)]
     for row in rows:
         row.update({metric: None for metric in METRICS})
@@ -144,7 +150,7 @@ def score_rows(rows, judge_model):
         user_input=r['question'], response=r['answer'],
         retrieved_contexts=r['contexts'], reference=r['reference']) for r in selected])
     result = evaluate(dataset, metrics=[Faithfulness(), AnswerRelevancy()],
-                      llm=ChatOpenAI(model=judge_model, temperature=0),
+                      llm=(DefaultTemperatureJudge(model=judge_model) if judge_model == 'gpt-6.1-terra' else ChatOpenAI(model=judge_model, temperature=0)),
                       embeddings=OpenAIEmbeddings(model='text-embedding-3-small'),
                       raise_exceptions=False)
     scores = result.to_pandas().to_dict(orient='records')
