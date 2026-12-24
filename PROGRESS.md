@@ -73,6 +73,8 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - Supervisor 실행에 Langfuse 기록 모듈 연결(단계·분기 기록, 실행 Trace ID로 기록 조회).
 - 최종 24문항 기준 벡터 단독 검색 공식 평가 수행 및 결과 저장.
 - 검수된 평가 문항 기준 Guardrails 공식 평가 수행 및 결과 리포트 작성.
+- RAGAS 비교 평가 실행 코드 구현 및 모의 검증(고정 평가 원장 24문항, 벡터 단독·GraphRAG 비교, 채점 데이터 형식 확인).
+
 ### 12/23
 - 평가 질문 24문항 교차 검수·고정 및 평가 질문 원장 작성(`eval/questions_eval.jsonl`).
 - 답변 생성 인터페이스 보완 및 모듈 단위 시험.
@@ -127,6 +129,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - data/sources.jsonl
 - data/spans.jsonl
 - eval/questions_dev.jsonl
+- eval/run_eval.py
 - 평가 질문: eval/questions_eval.jsonl
 - eval/build_questions_eval.py
 - eval/check_questions.py
