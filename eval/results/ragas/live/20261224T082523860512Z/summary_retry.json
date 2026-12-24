@@ -1,0 +1,22 @@
+{
+  "faithfulness": {
+    "matched": 1,
+    "matched_ids": [
+      "EV01"
+    ],
+    "vector_valid": 1,
+    "vector_mean": 0.875,
+    "graphrag_valid": 10,
+    "graphrag_mean": 1.0
+  },
+  "answer_relevancy": {
+    "matched": 1,
+    "matched_ids": [
+      "EV01"
+    ],
+    "vector_valid": 1,
+    "vector_mean": 0.5433636866497372,
+    "graphrag_valid": 10,
+    "graphrag_mean": 0.5232239727267212
+  }
+}

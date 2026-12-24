@@ -35,9 +35,9 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 ### M5 RAGAS
 - [x] M5 벡터 기준선 구현 및 예비 평가 | 12/23
 - [x] M5 벡터 기준선 공식 평가(최종 24문항 교차 검수·고정 후) | 12/23
-- [ ] M5 RAGAS 비교 평가·실패 원인 분석 | 12/24
+- [x] M5 RAGAS 비교 평가·실패 원인 분석 | 12/24
 - [ ] M5 독립 평가 24문항 재실행 | 12/25
-- [ ] M5 RAGAS·검색 리포트 | 12/26
+- [x] M5 RAGAS·검색 리포트 | 12/26
 
 ### M6 Guardrails
 - [x] M6 NeMo Guardrails 입력·출력 검사 구현·개별 테스트 및 README 작성 | 12/22
@@ -75,6 +75,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - 검수된 평가 문항 기준 Guardrails 공식 평가 수행 및 결과 리포트 작성.
 - RAGAS 비교 평가 실행 코드 구현 및 모의 검증(고정 평가 원장 24문항, 벡터 단독·GraphRAG 비교, 채점 데이터 형식 확인).
 - Supervisor 최초 LLM 질문 해석·검색 및 근거 충분성 판정 개선, 문장별 인용 번호·공개 분기 기록 반환, 시연 질문 재검증.
+- RAGAS 공식 24문항 비교 평가 실행, 채점 오류 복구 및 결과 분석·리포트 작성.
 
 ### 12/23
 - 평가 질문 24문항 교차 검수·고정 및 평가 질문 원장 작성(`eval/questions_eval.jsonl`).
@@ -119,6 +120,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - docs/graph_schema.md
 - docs/interface_spec.md
 - docs/scope_and_schedule.md
+- docs/ragas_report.md
 - docs/images/
 - data/raw/
 - data/checklist.jsonl
