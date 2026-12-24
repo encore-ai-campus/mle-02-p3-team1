@@ -104,8 +104,75 @@ def _is_related(claim: Claim, result: SearchResult, target_req: Optional[str]) -
     return not any(r.get("req") == target_req and r.get("linked_finding") for r in rows)
 
 
+ISSUE_REQS = {"ISS_TRANSFER": ("R05", "R06", "R07"),
+              "ISS_AI": ("R03", "R11", "R12")}
+
+
+def _scope_reason(claim, result, ev, plan):
+    if not plan:
+        return None
+    intent, doc = plan.get("intent"), plan.get("doc_id")
+    kind = _kind(claim["claim_id"])
+    if intent in ("case_compare", "case_check", "case_outcome"):
+        if kind == "general" or not doc:
+            return "case_scope_not_verified"
+        if intent == "case_compare":
+            if result.get("template") != "C1" or not plan.get("req"):
+                return "case_comparison_not_verified"
+        elif intent == "case_outcome":
+            if kind not in ("finding", "outcome", "amount"):
+                return "outside_requested_scope"
+            if any(ev[i].get("doc_id") != doc for i in claim["evidence_ids"] if i in ev):
+                return "wrong_case"
+            if kind == "finding" and plan.get("req") and result.get("rows"):
+                if not any(r.get("finding") == claim.get("finding_id") and r.get("req") == plan["req"]
+                           for r in result["rows"]):
+                    return "outside_requested_requirement"
+        elif intent == "case_check":
+            if kind not in ("finding", "check") or not (claim.get("finding_id") or "").startswith(doc + "_"):
+                return "wrong_case"
+    if intent == "guide" and plan.get("issue_id"):
+        if kind != "check" or result.get("template") != "C3":
+            return "checklist_scope_not_verified"
+        cid = claim["claim_id"].split(":", 1)[0]
+        if not any(r.get("chk") == cid and r.get("issue") == plan["issue_id"]
+                   and (not plan.get("req") or r.get("req") == plan["req"])
+                   for r in result.get("rows") or []):
+            return "outside_requested_checklist"
+    if kind == "general" and set(plan.get("requested_parts") or []) & {"amount", "outcome", "finding"}:
+        return "vector_only_attribution"
+    return None
+
+
+def _coverage_missing(plan, allowed, result):
+    if not plan:
+        return []
+    intent = plan.get("intent")
+    kinds = {_kind(c["claim_id"]) for c in allowed}
+    if intent == "guide" and plan.get("issue_id"):
+        reqs = ISSUE_REQS.get(plan["issue_id"], ())
+        if plan.get("req"):
+            reqs = tuple(r for r in reqs if r == plan["req"])
+        expected = [f"CK{req[1:]}_{n:02d}" for req in reqs for n in (1, 2)]
+        found = {c["claim_id"].split(":", 1)[0] for c in allowed if _kind(c["claim_id"]) == "check"}
+        return [cid for cid in expected if cid not in found] or ([] if found else ["requested:check"])
+    parts = set(plan.get("requested_parts") or [])
+    if not parts:
+        default = {"case_compare": "outcome", "case_outcome": "outcome", "case_check": "check"}.get(intent)
+        if default:
+            parts.add(default)
+    # 원문에 미부과라고 명시된 처분은 숫자 대신 미부과 결과가 답이다.
+    if "amount" in parts and "amount" not in kinds:
+        mids = {c.get("measure_id") for c in allowed if _kind(c["claim_id"]) == "outcome"}
+        rows = [r for r in result.get("rows") or [] if r.get("mid") in mids]
+        if rows and all(r.get("outcome") == "not_imposed" for r in rows):
+            kinds.add("amount")
+    return ["requested:" + p for p in sorted(parts - kinds) if p in ("finding", "outcome", "amount", "check", "general")]
+
+
 def verify_claims(question: str, claims: list[Claim], result: Optional[SearchResult],
-                  round: int, target_req: Optional[str] = None) -> VerificationResult:
+                  round: int, target_req: Optional[str] = None,
+                  plan: Optional[dict] = None) -> VerificationResult:
     """주장 목록을 판정해 VerificationResult를 돌려준다.
 
     target_req는 interface_spec 2절에 없는 추가 인자다. C4에서 질문한 요건(plan["req"])을
@@ -124,6 +191,10 @@ def verify_claims(question: str, claims: list[Claim], result: Optional[SearchRes
 
     for c in claims:
         c = {**c}
+        scope_reason = _scope_reason(c, result, ev, plan)
+        if scope_reason:
+            rejected.append({"claim_id": c["claim_id"], "reason": scope_reason})
+            continue
         related = _is_related(c, result, target_req)
         if counts[_base(c["claim_id"])] > 1:
             c["verdict"], why = "conflict", "conflicting_values"
@@ -150,11 +221,18 @@ def verify_claims(question: str, claims: list[Claim], result: Optional[SearchRes
     related_claims = [clean(c) for c in judged if c["verdict"] == "supported" and c["_related"]]
     main = [c for c in judged if not c["_related"]]
     has_conflict = any(c["verdict"] == "conflict" for c in main)
+    coverage_missing = _coverage_missing(plan, allowed, result)
+    missing += coverage_missing
+    for item in coverage_missing:
+        cid = item + ":check" if item.startswith("CK") else item
+        if not any(r["claim_id"] == cid for r in rejected):
+            rejected.append({"claim_id": cid, "reason": "requested_evidence_missing",
+                             "text": f"{item} 근거 미확인"})
 
     # 7단계: 상태와 다음 동작(interface_spec 6절 표)
     if not main:
         status, action = "insufficient", "research" if round < 2 else "hold"
-    elif all(c["verdict"] == "supported" for c in main):
+    elif all(c["verdict"] == "supported" for c in main) and not coverage_missing and (not plan or not missing):
         status, action = "sufficient", "answer"
     elif allowed:
         status = "partial"

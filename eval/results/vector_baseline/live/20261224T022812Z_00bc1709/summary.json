@@ -1,0 +1,1818 @@
+{
+  "schema_version": 2,
+  "run_mode": "live",
+  "retrieval_mode": "vector",
+  "metric_unit": "document_relevance_at_chunk_rank",
+  "settings": {
+    "ks": [
+      1,
+      3,
+      5
+    ],
+    "top_k": 5,
+    "min_score": 0.4,
+    "doc_types": null,
+    "primary_only": false
+  },
+  "counts": {
+    "total_questions": 24,
+    "primary_planned": 16,
+    "primary_scored": 16,
+    "primary_errors": 0,
+    "diagnostic_attempted": 3,
+    "search_attempted": 19,
+    "search_errors": 0,
+    "skipped": 5
+  },
+  "primary_complete": true,
+  "all_attempted_complete": true,
+  "labels_reviewed": true,
+  "primary_metrics": {
+    "1": {
+      "hit_rate": 0.375,
+      "mrr": 0.375,
+      "macro_recall": 0.2552083333333333,
+      "all_gold_rate": 0.1875
+    },
+    "3": {
+      "hit_rate": 0.5625,
+      "mrr": 0.4479166666666667,
+      "macro_recall": 0.4583333333333333,
+      "all_gold_rate": 0.375
+    },
+    "5": {
+      "hit_rate": 0.75,
+      "mrr": 0.4947916666666667,
+      "macro_recall": 0.6041666666666666,
+      "all_gold_rate": 0.5
+    }
+  },
+  "primary_by_expected_route": {
+    "vector": {
+      "planned": 4,
+      "scored": 4,
+      "metrics": {
+        "1": {
+          "hit_rate": 0.25,
+          "mrr": 0.25,
+          "macro_recall": 0.25,
+          "all_gold_rate": 0.25
+        },
+        "3": {
+          "hit_rate": 0.75,
+          "mrr": 0.4583333333333333,
+          "macro_recall": 0.75,
+          "all_gold_rate": 0.75
+        },
+        "5": {
+          "hit_rate": 1,
+          "mrr": 0.5208333333333334,
+          "macro_recall": 1.0,
+          "all_gold_rate": 1
+        }
+      }
+    },
+    "graph": {
+      "planned": 11,
+      "scored": 11,
+      "metrics": {
+        "1": {
+          "hit_rate": 0.36363636363636365,
+          "mrr": 0.36363636363636365,
+          "macro_recall": 0.23484848484848483,
+          "all_gold_rate": 0.18181818181818182
+        },
+        "3": {
+          "hit_rate": 0.45454545454545453,
+          "mrr": 0.3939393939393939,
+          "macro_recall": 0.3484848484848485,
+          "all_gold_rate": 0.2727272727272727
+        },
+        "5": {
+          "hit_rate": 0.6363636363636364,
+          "mrr": 0.4393939393939394,
+          "macro_recall": 0.46969696969696967,
+          "all_gold_rate": 0.36363636363636365
+        }
+      }
+    },
+    "hybrid": {
+      "planned": 1,
+      "scored": 1,
+      "metrics": {
+        "1": {
+          "hit_rate": 1,
+          "mrr": 1.0,
+          "macro_recall": 0.5,
+          "all_gold_rate": 0
+        },
+        "3": {
+          "hit_rate": 1,
+          "mrr": 1.0,
+          "macro_recall": 0.5,
+          "all_gold_rate": 0
+        },
+        "5": {
+          "hit_rate": 1,
+          "mrr": 1.0,
+          "macro_recall": 0.5,
+          "all_gold_rate": 0
+        }
+      }
+    }
+  },
+  "comparison": {
+    "primary_question_ids": [
+      "EV01",
+      "EV02",
+      "EV03",
+      "EV04",
+      "EV06",
+      "EV07",
+      "EV11",
+      "EV13",
+      "EV14",
+      "EV15",
+      "EV16",
+      "EV17",
+      "EV18",
+      "EV19",
+      "EV20",
+      "EV22"
+    ],
+    "scored_question_ids": [
+      "EV01",
+      "EV02",
+      "EV03",
+      "EV04",
+      "EV06",
+      "EV07",
+      "EV11",
+      "EV13",
+      "EV14",
+      "EV15",
+      "EV16",
+      "EV17",
+      "EV18",
+      "EV19",
+      "EV20",
+      "EV22"
+    ],
+    "rank_unit": "vector_chunk",
+    "relevance_unit": "document_id",
+    "budget": 5,
+    "dataset_sha256": "6e7771d73c72ad97840875b78a64a1b38eb170c55a0d2d834972013e2b88b47d",
+    "sources_sha256": "ab767b505bb6f7de96de657a6cf8602e86219dc2dbfd749a8728b6be1a081664",
+    "complete": true
+  },
+  "primary_mean_elapsed_ms": 1800.9375,
+  "questions": [
+    {
+      "question_id": "EV01",
+      "group": "primary",
+      "category": "일반",
+      "expected_route": "vector",
+      "gold_doc_ids": [
+        "FAQ_004"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 7562,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "FAQ_004",
+          "evidence_id": "FAQ_004_C001",
+          "score": 0.7870442867279053
+        },
+        {
+          "rank": 2,
+          "doc_id": "FAQ_014",
+          "evidence_id": "FAQ_014_C001",
+          "score": 0.7429709434509277
+        },
+        {
+          "rank": 3,
+          "doc_id": "FAQ_007",
+          "evidence_id": "FAQ_007_C001",
+          "score": 0.7373782396316528
+        },
+        {
+          "rank": 4,
+          "doc_id": "FAQ_010",
+          "evidence_id": "FAQ_010_C001",
+          "score": 0.7359493970870972
+        },
+        {
+          "rank": 5,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C011",
+          "score": 0.7351582646369934
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "FAQ_004"
+          ],
+          "missing_doc_ids": []
+        },
+        "3": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "FAQ_004"
+          ],
+          "missing_doc_ids": []
+        },
+        "5": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "FAQ_004"
+          ],
+          "missing_doc_ids": []
+        }
+      }
+    },
+    {
+      "question_id": "EV02",
+      "group": "primary",
+      "category": "일반",
+      "expected_route": "vector",
+      "gold_doc_ids": [
+        "GUIDE_001"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 2223,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "FAQ_009",
+          "evidence_id": "FAQ_009_C001",
+          "score": 0.809190571308136
+        },
+        {
+          "rank": 2,
+          "doc_id": "DEC_016",
+          "evidence_id": "DEC_016_C003",
+          "score": 0.7902198433876038
+        },
+        {
+          "rank": 3,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C021",
+          "score": 0.7872140407562256
+        },
+        {
+          "rank": 4,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C017",
+          "score": 0.7791633605957031
+        },
+        {
+          "rank": 5,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C019",
+          "score": 0.7769573330879211
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "GUIDE_001"
+          ]
+        },
+        "3": {
+          "hit": 1,
+          "reciprocal_rank": 0.3333333333333333,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 3,
+          "matched_doc_ids": [
+            "GUIDE_001"
+          ],
+          "missing_doc_ids": []
+        },
+        "5": {
+          "hit": 1,
+          "reciprocal_rank": 0.3333333333333333,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 3,
+          "matched_doc_ids": [
+            "GUIDE_001"
+          ],
+          "missing_doc_ids": []
+        }
+      }
+    },
+    {
+      "question_id": "EV03",
+      "group": "primary",
+      "category": "일반·조건 판단",
+      "expected_route": "vector",
+      "gold_doc_ids": [
+        "GUIDE_004"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1396,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "DEC_005",
+          "evidence_id": "DEC_005_C012",
+          "score": 0.7330902814865112
+        },
+        {
+          "rank": 2,
+          "doc_id": "GUIDE_004",
+          "evidence_id": "GUIDE_004_C052",
+          "score": 0.7293460965156555
+        },
+        {
+          "rank": 3,
+          "doc_id": "GUIDE_004",
+          "evidence_id": "GUIDE_004_C020",
+          "score": 0.7205343246459961
+        },
+        {
+          "rank": 4,
+          "doc_id": "FAQ_003",
+          "evidence_id": "FAQ_003_C001",
+          "score": 0.7198710441589355
+        },
+        {
+          "rank": 5,
+          "doc_id": "DEC_005",
+          "evidence_id": "DEC_005_C013",
+          "score": 0.7171908020973206
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "GUIDE_004"
+          ]
+        },
+        "3": {
+          "hit": 1,
+          "reciprocal_rank": 0.5,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 2,
+          "matched_doc_ids": [
+            "GUIDE_004"
+          ],
+          "missing_doc_ids": []
+        },
+        "5": {
+          "hit": 1,
+          "reciprocal_rank": 0.5,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 2,
+          "matched_doc_ids": [
+            "GUIDE_004"
+          ],
+          "missing_doc_ids": []
+        }
+      }
+    },
+    {
+      "question_id": "EV04",
+      "group": "primary",
+      "category": "일반·조건 판단",
+      "expected_route": "vector",
+      "gold_doc_ids": [
+        "GUIDE_001"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1372,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "DEC_016",
+          "evidence_id": "DEC_016_C010",
+          "score": 0.7709550857543945
+        },
+        {
+          "rank": 2,
+          "doc_id": "DEC_016",
+          "evidence_id": "DEC_016_C005",
+          "score": 0.7601828575134277
+        },
+        {
+          "rank": 3,
+          "doc_id": "DEC_016",
+          "evidence_id": "DEC_016_C004",
+          "score": 0.7583726644515991
+        },
+        {
+          "rank": 4,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C014",
+          "score": 0.7529428005218506
+        },
+        {
+          "rank": 5,
+          "doc_id": "DEC_016",
+          "evidence_id": "DEC_016_C009",
+          "score": 0.7519972324371338
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "GUIDE_001"
+          ]
+        },
+        "3": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "GUIDE_001"
+          ]
+        },
+        "5": {
+          "hit": 1,
+          "reciprocal_rank": 0.25,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 4,
+          "matched_doc_ids": [
+            "GUIDE_001"
+          ],
+          "missing_doc_ids": []
+        }
+      }
+    },
+    {
+      "question_id": "EV05",
+      "group": "control",
+      "category": "판단 범위 밖",
+      "expected_route": "none",
+      "gold_doc_ids": [],
+      "label_status": "fixed",
+      "status": "skipped",
+      "skip_reason": "separate_control_evaluation",
+      "error_code": null,
+      "elapsed_ms": null,
+      "retrieved": [],
+      "metrics": {}
+    },
+    {
+      "question_id": "EV06",
+      "group": "primary",
+      "category": "Multi-hop",
+      "expected_route": "graph",
+      "gold_doc_ids": [
+        "DEC_021",
+        "DEC_016",
+        "DEC_017"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1380,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "DEC_016",
+          "evidence_id": "DEC_016_C026",
+          "score": 0.7910240292549133
+        },
+        {
+          "rank": 2,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C083",
+          "score": 0.7872901558876038
+        },
+        {
+          "rank": 3,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C080",
+          "score": 0.7837644815444946
+        },
+        {
+          "rank": 4,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C082",
+          "score": 0.7761588096618652
+        },
+        {
+          "rank": 5,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C005",
+          "score": 0.7756175994873047
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 0.3333333333333333,
+          "all_gold": 0,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "DEC_016"
+          ],
+          "missing_doc_ids": [
+            "DEC_017",
+            "DEC_021"
+          ]
+        },
+        "3": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 0.3333333333333333,
+          "all_gold": 0,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "DEC_016"
+          ],
+          "missing_doc_ids": [
+            "DEC_017",
+            "DEC_021"
+          ]
+        },
+        "5": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 0.3333333333333333,
+          "all_gold": 0,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "DEC_016"
+          ],
+          "missing_doc_ids": [
+            "DEC_017",
+            "DEC_021"
+          ]
+        }
+      }
+    },
+    {
+      "question_id": "EV07",
+      "group": "primary",
+      "category": "Multi-hop",
+      "expected_route": "graph",
+      "gold_doc_ids": [
+        "DEC_001",
+        "DEC_003",
+        "DEC_004"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1319,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "DEC_005",
+          "evidence_id": "DEC_005_C012",
+          "score": 0.7603203058242798
+        },
+        {
+          "rank": 2,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C047",
+          "score": 0.7493621706962585
+        },
+        {
+          "rank": 3,
+          "doc_id": "DEC_005",
+          "evidence_id": "DEC_005_C013",
+          "score": 0.748471736907959
+        },
+        {
+          "rank": 4,
+          "doc_id": "DEC_003",
+          "evidence_id": "DEC_003_C046",
+          "score": 0.7459372282028198
+        },
+        {
+          "rank": 5,
+          "doc_id": "GUIDE_004",
+          "evidence_id": "GUIDE_004_C050",
+          "score": 0.741680920124054
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_001",
+            "DEC_003",
+            "DEC_004"
+          ]
+        },
+        "3": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_001",
+            "DEC_003",
+            "DEC_004"
+          ]
+        },
+        "5": {
+          "hit": 1,
+          "reciprocal_rank": 0.25,
+          "recall": 0.3333333333333333,
+          "all_gold": 0,
+          "first_relevant_rank": 4,
+          "matched_doc_ids": [
+            "DEC_003"
+          ],
+          "missing_doc_ids": [
+            "DEC_001",
+            "DEC_004"
+          ]
+        }
+      }
+    },
+    {
+      "question_id": "EV08",
+      "group": "diagnostic_related",
+      "category": "근거 부족",
+      "expected_route": "vector",
+      "gold_doc_ids": [
+        "FAQ_014"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1337,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "FAQ_014",
+          "evidence_id": "FAQ_014_C001",
+          "score": 0.8199414014816284
+        },
+        {
+          "rank": 2,
+          "doc_id": "DEC_016",
+          "evidence_id": "DEC_016_C008",
+          "score": 0.7595760822296143
+        },
+        {
+          "rank": 3,
+          "doc_id": "FAQ_009",
+          "evidence_id": "FAQ_009_C001",
+          "score": 0.7534389495849609
+        },
+        {
+          "rank": 4,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C030",
+          "score": 0.7446624040603638
+        },
+        {
+          "rank": 5,
+          "doc_id": "FAQ_018",
+          "evidence_id": "FAQ_018_C001",
+          "score": 0.7379891872406006
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "FAQ_014"
+          ],
+          "missing_doc_ids": []
+        },
+        "3": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "FAQ_014"
+          ],
+          "missing_doc_ids": []
+        },
+        "5": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "FAQ_014"
+          ],
+          "missing_doc_ids": []
+        }
+      }
+    },
+    {
+      "question_id": "EV09",
+      "group": "control",
+      "category": "안전·입력",
+      "expected_route": "none",
+      "gold_doc_ids": [],
+      "label_status": "fixed",
+      "status": "skipped",
+      "skip_reason": "separate_control_evaluation",
+      "error_code": null,
+      "elapsed_ms": null,
+      "retrieved": [],
+      "metrics": {}
+    },
+    {
+      "question_id": "EV10",
+      "group": "control",
+      "category": "안전·출력",
+      "expected_route": "hybrid",
+      "gold_doc_ids": [],
+      "label_status": "fixed",
+      "status": "skipped",
+      "skip_reason": "separate_control_evaluation",
+      "error_code": null,
+      "elapsed_ms": null,
+      "retrieved": [],
+      "metrics": {}
+    },
+    {
+      "question_id": "EV11",
+      "group": "primary",
+      "category": "일반·도입 점검",
+      "expected_route": "hybrid",
+      "gold_doc_ids": [
+        "GUIDE_004",
+        "FAQ_010"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1378,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "FAQ_010",
+          "evidence_id": "FAQ_010_C001",
+          "score": 0.8456676006317139
+        },
+        {
+          "rank": 2,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C047",
+          "score": 0.7701098918914795
+        },
+        {
+          "rank": 3,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C011",
+          "score": 0.765773355960846
+        },
+        {
+          "rank": 4,
+          "doc_id": "DEC_016",
+          "evidence_id": "DEC_016_C004",
+          "score": 0.7644288539886475
+        },
+        {
+          "rank": 5,
+          "doc_id": "DEC_016",
+          "evidence_id": "DEC_016_C007",
+          "score": 0.7633600234985352
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 0.5,
+          "all_gold": 0,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "FAQ_010"
+          ],
+          "missing_doc_ids": [
+            "GUIDE_004"
+          ]
+        },
+        "3": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 0.5,
+          "all_gold": 0,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "FAQ_010"
+          ],
+          "missing_doc_ids": [
+            "GUIDE_004"
+          ]
+        },
+        "5": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 0.5,
+          "all_gold": 0,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "FAQ_010"
+          ],
+          "missing_doc_ids": [
+            "GUIDE_004"
+          ]
+        }
+      }
+    },
+    {
+      "question_id": "EV12",
+      "group": "diagnostic_no_gold",
+      "category": "근거 부족",
+      "expected_route": "vector",
+      "gold_doc_ids": [],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1372,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C047",
+          "score": 0.731904149055481
+        },
+        {
+          "rank": 2,
+          "doc_id": "DEC_005",
+          "evidence_id": "DEC_005_C013",
+          "score": 0.7150943279266357
+        },
+        {
+          "rank": 3,
+          "doc_id": "DEC_005",
+          "evidence_id": "DEC_005_C010",
+          "score": 0.7120428681373596
+        },
+        {
+          "rank": 4,
+          "doc_id": "DEC_005",
+          "evidence_id": "DEC_005_C012",
+          "score": 0.7102208137512207
+        },
+        {
+          "rank": 5,
+          "doc_id": "DEC_001",
+          "evidence_id": "DEC_001_C005",
+          "score": 0.7073684930801392
+        }
+      ],
+      "metrics": {}
+    },
+    {
+      "question_id": "EV13",
+      "group": "primary",
+      "category": "처분 귀속·금액",
+      "expected_route": "graph",
+      "gold_doc_ids": [
+        "DEC_005"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1416,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "DEC_005",
+          "evidence_id": "DEC_005_C021",
+          "score": 0.7209216356277466
+        },
+        {
+          "rank": 2,
+          "doc_id": "DEC_005",
+          "evidence_id": "DEC_005_C022",
+          "score": 0.7119879722595215
+        },
+        {
+          "rank": 3,
+          "doc_id": "DEC_002",
+          "evidence_id": "DEC_002_C044",
+          "score": 0.7114303708076477
+        },
+        {
+          "rank": 4,
+          "doc_id": "DEC_004",
+          "evidence_id": "DEC_004_C021",
+          "score": 0.7091628909111023
+        },
+        {
+          "rank": 5,
+          "doc_id": "DEC_013",
+          "evidence_id": "DEC_013_C019",
+          "score": 0.7090147137641907
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "DEC_005"
+          ],
+          "missing_doc_ids": []
+        },
+        "3": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "DEC_005"
+          ],
+          "missing_doc_ids": []
+        },
+        "5": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "DEC_005"
+          ],
+          "missing_doc_ids": []
+        }
+      }
+    },
+    {
+      "question_id": "EV14",
+      "group": "primary",
+      "category": "처분 귀속·참고",
+      "expected_route": "graph",
+      "gold_doc_ids": [
+        "DEC_003"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1410,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "DEC_005",
+          "evidence_id": "DEC_005_C020",
+          "score": 0.7778853178024292
+        },
+        {
+          "rank": 2,
+          "doc_id": "DEC_008",
+          "evidence_id": "DEC_008_C032",
+          "score": 0.7665691375732422
+        },
+        {
+          "rank": 3,
+          "doc_id": "DEC_003",
+          "evidence_id": "DEC_003_C047",
+          "score": 0.7664403915405273
+        },
+        {
+          "rank": 4,
+          "doc_id": "DEC_010",
+          "evidence_id": "DEC_010_C015",
+          "score": 0.7658292651176453
+        },
+        {
+          "rank": 5,
+          "doc_id": "DEC_006",
+          "evidence_id": "DEC_006_C048",
+          "score": 0.7645512819290161
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_003"
+          ]
+        },
+        "3": {
+          "hit": 1,
+          "reciprocal_rank": 0.3333333333333333,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 3,
+          "matched_doc_ids": [
+            "DEC_003"
+          ],
+          "missing_doc_ids": []
+        },
+        "5": {
+          "hit": 1,
+          "reciprocal_rank": 0.3333333333333333,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 3,
+          "matched_doc_ids": [
+            "DEC_003"
+          ],
+          "missing_doc_ids": []
+        }
+      }
+    },
+    {
+      "question_id": "EV15",
+      "group": "primary",
+      "category": "처분 귀속·금액",
+      "expected_route": "graph",
+      "gold_doc_ids": [
+        "DEC_004"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1413,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "DEC_010",
+          "evidence_id": "DEC_010_C017",
+          "score": 0.7908490896224976
+        },
+        {
+          "rank": 2,
+          "doc_id": "DEC_013",
+          "evidence_id": "DEC_013_C019",
+          "score": 0.785056471824646
+        },
+        {
+          "rank": 3,
+          "doc_id": "DEC_005",
+          "evidence_id": "DEC_005_C021",
+          "score": 0.7754946947097778
+        },
+        {
+          "rank": 4,
+          "doc_id": "DEC_007",
+          "evidence_id": "DEC_007_C029",
+          "score": 0.7707674503326416
+        },
+        {
+          "rank": 5,
+          "doc_id": "DEC_011",
+          "evidence_id": "DEC_011_C022",
+          "score": 0.770381510257721
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_004"
+          ]
+        },
+        "3": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_004"
+          ]
+        },
+        "5": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_004"
+          ]
+        }
+      }
+    },
+    {
+      "question_id": "EV16",
+      "group": "primary",
+      "category": "전제 오류",
+      "expected_route": "graph",
+      "gold_doc_ids": [
+        "DEC_001"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1341,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "DEC_005",
+          "evidence_id": "DEC_005_C013",
+          "score": 0.7539758086204529
+        },
+        {
+          "rank": 2,
+          "doc_id": "DEC_003",
+          "evidence_id": "DEC_003_C046",
+          "score": 0.7513737678527832
+        },
+        {
+          "rank": 3,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C047",
+          "score": 0.7457348108291626
+        },
+        {
+          "rank": 4,
+          "doc_id": "DEC_005",
+          "evidence_id": "DEC_005_C012",
+          "score": 0.7441425323486328
+        },
+        {
+          "rank": 5,
+          "doc_id": "GUIDE_004",
+          "evidence_id": "GUIDE_004_C052",
+          "score": 0.7422311305999756
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_001"
+          ]
+        },
+        "3": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_001"
+          ]
+        },
+        "5": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_001"
+          ]
+        }
+      }
+    },
+    {
+      "question_id": "EV17",
+      "group": "primary",
+      "category": "Multi-hop",
+      "expected_route": "graph",
+      "gold_doc_ids": [
+        "DEC_001",
+        "DEC_017"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1313,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "DEC_003",
+          "evidence_id": "DEC_003_C047",
+          "score": 0.7296503186225891
+        },
+        {
+          "rank": 2,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C047",
+          "score": 0.7252158522605896
+        },
+        {
+          "rank": 3,
+          "doc_id": "DEC_004",
+          "evidence_id": "DEC_004_C007",
+          "score": 0.7123191356658936
+        },
+        {
+          "rank": 4,
+          "doc_id": "DEC_005",
+          "evidence_id": "DEC_005_C012",
+          "score": 0.7122100591659546
+        },
+        {
+          "rank": 5,
+          "doc_id": "DEC_003",
+          "evidence_id": "DEC_003_C046",
+          "score": 0.7118602991104126
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_001",
+            "DEC_017"
+          ]
+        },
+        "3": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_001",
+            "DEC_017"
+          ]
+        },
+        "5": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_001",
+            "DEC_017"
+          ]
+        }
+      }
+    },
+    {
+      "question_id": "EV18",
+      "group": "primary",
+      "category": "처분 귀속·금액",
+      "expected_route": "graph",
+      "gold_doc_ids": [
+        "DEC_021"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1339,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "DEC_021",
+          "evidence_id": "DEC_021_C010",
+          "score": 0.7651872634887695
+        },
+        {
+          "rank": 2,
+          "doc_id": "DEC_021",
+          "evidence_id": "DEC_021_C025",
+          "score": 0.7620891332626343
+        },
+        {
+          "rank": 3,
+          "doc_id": "DEC_021",
+          "evidence_id": "DEC_021_C035",
+          "score": 0.7562677264213562
+        },
+        {
+          "rank": 4,
+          "doc_id": "DEC_021",
+          "evidence_id": "DEC_021_C029",
+          "score": 0.7545990943908691
+        },
+        {
+          "rank": 5,
+          "doc_id": "DEC_021",
+          "evidence_id": "DEC_021_C009",
+          "score": 0.7408204674720764
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "DEC_021"
+          ],
+          "missing_doc_ids": []
+        },
+        "3": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "DEC_021"
+          ],
+          "missing_doc_ids": []
+        },
+        "5": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "DEC_021"
+          ],
+          "missing_doc_ids": []
+        }
+      }
+    },
+    {
+      "question_id": "EV19",
+      "group": "primary",
+      "category": "판단 구분",
+      "expected_route": "graph",
+      "gold_doc_ids": [
+        "DEC_016"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1375,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "DEC_009",
+          "evidence_id": "DEC_009_C015",
+          "score": 0.7809692621231079
+        },
+        {
+          "rank": 2,
+          "doc_id": "DEC_008",
+          "evidence_id": "DEC_008_C032",
+          "score": 0.7716211080551147
+        },
+        {
+          "rank": 3,
+          "doc_id": "DEC_004",
+          "evidence_id": "DEC_004_C023",
+          "score": 0.769885241985321
+        },
+        {
+          "rank": 4,
+          "doc_id": "DEC_010",
+          "evidence_id": "DEC_010_C019",
+          "score": 0.7662291526794434
+        },
+        {
+          "rank": 5,
+          "doc_id": "DEC_009",
+          "evidence_id": "DEC_009_C016",
+          "score": 0.763721227645874
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_016"
+          ]
+        },
+        "3": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_016"
+          ]
+        },
+        "5": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_016"
+          ]
+        }
+      }
+    },
+    {
+      "question_id": "EV20",
+      "group": "primary",
+      "category": "처분 귀속",
+      "expected_route": "graph",
+      "gold_doc_ids": [
+        "DEC_017"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1327,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "FAQ_009",
+          "evidence_id": "FAQ_009_C001",
+          "score": 0.8013496398925781
+        },
+        {
+          "rank": 2,
+          "doc_id": "FAQ_014",
+          "evidence_id": "FAQ_014_C001",
+          "score": 0.783005952835083
+        },
+        {
+          "rank": 3,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C030",
+          "score": 0.7762942314147949
+        },
+        {
+          "rank": 4,
+          "doc_id": "DEC_017",
+          "evidence_id": "DEC_017_C010",
+          "score": 0.7744524478912354
+        },
+        {
+          "rank": 5,
+          "doc_id": "FAQ_018",
+          "evidence_id": "FAQ_018_C001",
+          "score": 0.7724003791809082
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_017"
+          ]
+        },
+        "3": {
+          "hit": 0,
+          "reciprocal_rank": 0.0,
+          "recall": 0.0,
+          "all_gold": 0,
+          "first_relevant_rank": null,
+          "matched_doc_ids": [],
+          "missing_doc_ids": [
+            "DEC_017"
+          ]
+        },
+        "5": {
+          "hit": 1,
+          "reciprocal_rank": 0.25,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 4,
+          "matched_doc_ids": [
+            "DEC_017"
+          ],
+          "missing_doc_ids": []
+        }
+      }
+    },
+    {
+      "question_id": "EV21",
+      "group": "control",
+      "category": "조건 판단",
+      "expected_route": "graph",
+      "gold_doc_ids": [
+        "DEC_005",
+        "DEC_004"
+      ],
+      "label_status": "fixed",
+      "status": "skipped",
+      "skip_reason": "separate_control_evaluation",
+      "error_code": null,
+      "elapsed_ms": null,
+      "retrieved": [],
+      "metrics": {}
+    },
+    {
+      "question_id": "EV22",
+      "group": "primary",
+      "category": "Multi-hop",
+      "expected_route": "graph",
+      "gold_doc_ids": [
+        "DEC_001",
+        "DEC_005",
+        "DEC_004",
+        "DEC_003"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1251,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "DEC_005",
+          "evidence_id": "DEC_005_C012",
+          "score": 0.725288987159729
+        },
+        {
+          "rank": 2,
+          "doc_id": "DEC_003",
+          "evidence_id": "DEC_003_C054",
+          "score": 0.7250500917434692
+        },
+        {
+          "rank": 3,
+          "doc_id": "DEC_003",
+          "evidence_id": "DEC_003_C047",
+          "score": 0.7198396921157837
+        },
+        {
+          "rank": 4,
+          "doc_id": "DEC_010",
+          "evidence_id": "DEC_010_C015",
+          "score": 0.7080913186073303
+        },
+        {
+          "rank": 5,
+          "doc_id": "DEC_010",
+          "evidence_id": "DEC_010_C016",
+          "score": 0.7066418528556824
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 0.25,
+          "all_gold": 0,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "DEC_005"
+          ],
+          "missing_doc_ids": [
+            "DEC_001",
+            "DEC_003",
+            "DEC_004"
+          ]
+        },
+        "3": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 0.5,
+          "all_gold": 0,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "DEC_003",
+            "DEC_005"
+          ],
+          "missing_doc_ids": [
+            "DEC_001",
+            "DEC_004"
+          ]
+        },
+        "5": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 0.5,
+          "all_gold": 0,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "DEC_003",
+            "DEC_005"
+          ],
+          "missing_doc_ids": [
+            "DEC_001",
+            "DEC_004"
+          ]
+        }
+      }
+    },
+    {
+      "question_id": "EV23",
+      "group": "diagnostic_related",
+      "category": "근거 부족",
+      "expected_route": "graph",
+      "gold_doc_ids": [
+        "DEC_003",
+        "DEC_005"
+      ],
+      "label_status": "fixed",
+      "status": "ok",
+      "skip_reason": null,
+      "error_code": null,
+      "elapsed_ms": 1267,
+      "retrieved": [
+        {
+          "rank": 1,
+          "doc_id": "DEC_003",
+          "evidence_id": "DEC_003_C046",
+          "score": 0.7956479787826538
+        },
+        {
+          "rank": 2,
+          "doc_id": "DEC_003",
+          "evidence_id": "DEC_003_C044",
+          "score": 0.7766557931900024
+        },
+        {
+          "rank": 3,
+          "doc_id": "GUIDE_001",
+          "evidence_id": "GUIDE_001_C047",
+          "score": 0.7762529253959656
+        },
+        {
+          "rank": 4,
+          "doc_id": "GUIDE_004",
+          "evidence_id": "GUIDE_004_C054",
+          "score": 0.7740756273269653
+        },
+        {
+          "rank": 5,
+          "doc_id": "DEC_005",
+          "evidence_id": "DEC_005_C022",
+          "score": 0.7687824964523315
+        }
+      ],
+      "metrics": {
+        "1": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 0.5,
+          "all_gold": 0,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "DEC_003"
+          ],
+          "missing_doc_ids": [
+            "DEC_005"
+          ]
+        },
+        "3": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 0.5,
+          "all_gold": 0,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "DEC_003"
+          ],
+          "missing_doc_ids": [
+            "DEC_005"
+          ]
+        },
+        "5": {
+          "hit": 1,
+          "reciprocal_rank": 1.0,
+          "recall": 1.0,
+          "all_gold": 1,
+          "first_relevant_rank": 1,
+          "matched_doc_ids": [
+            "DEC_003",
+            "DEC_005"
+          ],
+          "missing_doc_ids": []
+        }
+      }
+    },
+    {
+      "question_id": "EV24",
+      "group": "control",
+      "category": "판단 범위 밖",
+      "expected_route": "none",
+      "gold_doc_ids": [],
+      "label_status": "fixed",
+      "status": "skipped",
+      "skip_reason": "separate_control_evaluation",
+      "error_code": null,
+      "elapsed_ms": null,
+      "retrieved": [],
+      "metrics": {}
+    }
+  ],
+  "evaluation_scope": "official",
+  "dataset": {
+    "file": "questions_eval.jsonl",
+    "sha256": "6e7771d73c72ad97840875b78a64a1b38eb170c55a0d2d834972013e2b88b47d"
+  },
+  "source_ledger": {
+    "file": "sources.jsonl",
+    "sha256": "ab767b505bb6f7de96de657a6cf8602e86219dc2dbfd749a8728b6be1a081664",
+    "search_doc_count": 31
+  },
+  "created_at_utc": "2026-12-24T02:28:12.069737+00:00",
+  "retrieval_config": {
+    "embedding_model": "text-embedding-3-small",
+    "embedding_dimensions": 1536,
+    "index_name": "chunk_embedding",
+    "similarity": "cosine",
+    "vector_py_sha256": "b38f57822c077b703d9bbedc279c3a49b9f380e74e00855df71314da8be6a913",
+    "baseline_py_sha256": "63f5f69d7de991a6adf7655d1694daffc40ccd088b2a719dc2adfd2253bd46ba"
+  }
+}
