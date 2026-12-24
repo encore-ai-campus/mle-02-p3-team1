@@ -374,6 +374,9 @@ class GenerationTests(unittest.TestCase):
         self.assertIn("알리 (DEC_005)", rendered[5])
         self.assertIn("1,978,000,000원", rendered[6])
         self.assertIn("경고 처분이 내려졌습니다", rendered[7])
+        self.assertTrue(all(not text.endswith("\n") for text in rendered))
+        final = " ".join(f"{text} [{i}]" for i, text in enumerate(rendered, 1))
+        self.assertIn("확인되었습니다. [1] \n- 과징금", final)
         self.assertEqual([row["claim_ids"][0] for row in draft["sentences"]], [c["claim_id"] for c in claims])
         self.assertTrue(check_citations(draft, claims, evidence)["passed"])
         self.assertEqual((claims, evidence), snapshot)
@@ -385,6 +388,44 @@ class GenerationTests(unittest.TestCase):
             with self.assertRaisesRegex(GenerationError, "^generation_failed$"):
                 generate_answer("국외 이전 사례의 처분 비교", claims, evidence)
 
+
+    def test_checklist_uses_requirement_names_and_keeps_inline_citations(self):
+        from src.agent.cite_check import check_citations
+        cases = [
+            ("CK05_01", "R05", "실제 처리·저장 국가", "처리 지역 및 접근 요건"),
+            ("CK07_01", "R07", "이전받는 업체와 역할", "이전받는 업체·재이전 요건"),
+            ("CK06_01", "R06", "적용 근거와 전제 사실", "국외이전 근거·고지 요건"),
+        ]
+        claims, evidence = [], []
+        for i, (check, req, item, _) in enumerate(cases, 1):
+            eid = f"S{i}"
+            claims.append({"claim_id": f"{check}:check", "text": f"{req} {check}: {item}",
+                           "evidence_ids": [eid], "verdict": "supported"})
+            evidence.append({"evidence_id": eid, "doc_id": "GUIDE_004",
+                             "retriever": "graph", "quote": item})
+        snapshot = deepcopy((claims, evidence))
+
+        def copy_prompt(messages):
+            rows = json.loads(messages[1]["content"])["claims"]
+            return json.dumps({"sentences": [
+                {"text": row["text"], "claim_ids": [row["claim_id"]]} for row in rows
+            ]})
+
+        with patch.object(answer, "_request", side_effect=copy_prompt):
+            draft = generate_answer("무엇을 확인해야 하나요?", claims, evidence)
+        rows = draft["sentences"]
+        self.assertEqual([row["text"] for row in rows], [
+            ("" if i == 0 else "\n") + f"- {name}의 확인 항목: {item}"
+            for i, (_, _, item, name) in enumerate(cases)
+        ])
+        self.assertEqual([row["claim_ids"] for row in rows],
+                         [[claim["claim_id"]] for claim in claims])
+        # Supervisor의 문장별 인용 번호 결합과 동일한 출력 방식으로 검증.
+        final = " ".join(f"{row['text']} [{i}]" for i, row in enumerate(rows, 1))
+        self.assertIn("[1] \n- ", final)
+        self.assertIn("[2] \n- ", final)
+        self.assertTrue(check_citations(draft, claims, evidence)["passed"])
+        self.assertEqual((claims, evidence), snapshot)
 
     def test_vector_multiple_selected_passages_from_one_source_keep_links(self):
         from src.agent.cite_check import check_citations
@@ -402,6 +443,9 @@ class GenerationTests(unittest.TestCase):
             self.assertIn("- " + text, row["text"])
             self.assertEqual(row["claim_ids"], ["E1:general"])
             self.assertEqual(row["kind"], "main")
+            self.assertFalse(row["text"].endswith("\n"))
+        final = " ".join(f"{row['text']} [1]" for row in result)
+        self.assertIn("[1] \n- ", final)
         self.assertNotIn("관련 없는 통계", " ".join(row["text"] for row in result))
         self.assertTrue(check_citations(draft, claims, evidence)["passed"])
         self.assertEqual((claims, evidence), snapshot)
