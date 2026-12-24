@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import os
-import re
 from pathlib import Path
 import sys
 
@@ -52,8 +51,6 @@ def render_result(public):
         with st.container(border=True):
             st.subheader("답변")
             st.code(result["answer"], language=None, wrap_lines=True)
-        if not re.search(r"\[\d+\]", result["answer"]):
-            st.warning("문장별 출처 번호가 아직 반환되지 않아 Supervisor가 확인한 전체 출처 목록을 표시합니다.")
         if status == "partial":
             render_omitted(result["omitted_claims"])
         st.subheader("근거 출처")

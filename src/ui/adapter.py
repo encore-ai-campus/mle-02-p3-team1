@@ -37,6 +37,8 @@ DECISION_REASONS = frozenset(REASONS) | frozenset({
     "db_unavailable", "query_error", "bad_params", "guard_error", "generation_failed",
     "supported", "passed", "blocked", "graph→vector", "unknown",
     "off_topic", "personal_info", "unsafe", "ungrounded", "unchecked",
+    # 최신 Supervisor S01에서 공개하는 질문 의도 코드.
+    "guide", "case_compare", "case_check", "case_outcome", "general", "ambiguous",
 })
 MAX_QUESTION_LENGTH = 2000
 ID = re.compile(r"[A-Za-z0-9_\-:.#]{1,100}", re.ASCII)
@@ -44,6 +46,10 @@ OMITTED_REASONS = frozenset(REASONS) | frozenset({
     "no_evidence", "vector_only_attribution", "measure_not_in_rows", "not_linked",
     "not_imposed_not_stated", "amount_is_total", "amount_not_in_order",
     "amount_not_in_calculation", "depends_on_outcome", "conflict", "conflicting_values",
+    # 최신 근거 검증에서 공개하는 범위 및 충분성 판정 코드.
+    "case_scope_not_verified", "case_comparison_not_verified", "outside_requested_scope",
+    "wrong_case", "outside_requested_requirement", "checklist_scope_not_verified",
+    "outside_requested_checklist", "requested_evidence_missing",
 })
 
 
@@ -126,7 +132,7 @@ def _omitted_claims(raw):
     return items
 
 
-def normalize_output(raw, *, allow_unlinked_citations=False):
+def normalize_output(raw):
     """FinalOutput 구조 확인 및 화면용 필드 제한. 검증/가드레일을 대체하지 않음."""
     if not isinstance(raw, Mapping):
         return blank_output()
@@ -174,7 +180,7 @@ def normalize_output(raw, *, allow_unlinked_citations=False):
             "page": page if type(page) is int and page > 0 else None,
         })
     refs = {int(n) for n in re.findall(r"\[(\d+)\]", answer)}
-    if refs != numbers and not (allow_unlinked_citations and not refs):
+    if refs != numbers:
         return {**blank_output(reason="citation_failed"), **meta}
 
     paths = raw.get("paths")
@@ -233,47 +239,26 @@ def normalize_trajectory(raw):
     return rows
 
 
-def normalize_public_result(raw, *, request_trace_id=None, allow_unlinked_citations=False):
+def normalize_public_result(raw, *, request_trace_id=None):
     """최신 PublicResult의 output을 표시하고 승인된 trajectory만 별도로 보존."""
     if not isinstance(raw, Mapping) or not isinstance(raw.get("output"), Mapping) or not isinstance(raw.get("trajectory"), list):
         return blank_public()
-    output = normalize_output(raw["output"], allow_unlinked_citations=allow_unlinked_citations)
+    output = normalize_output(raw["output"])
     returned = raw["output"].get("trace_id")
-    # 다른 실행의 ID 또는 잘못된 ID를 현재 요청에 연결하지 않음.
+    # 외부 지정 runner에서만 요청 ID와 응답 ID의 일치 여부를 검사한다.
     if returned is not None and request_trace_id is not None and returned != request_trace_id:
         output["trace_id"] = None  # 추적 메타데이터 문제만으로 정상 답변을 바꾸지 않음
     return {"output": output, "trajectory": normalize_trajectory(raw["trajectory"])}
 
 
 def run_current_supervisor(request: Request):
-    """현재 main의 그래프를 호출하고 공개 필드만 화면에 전달한다.
+    """공식 run()의 PublicResult에서 공개 결과만 화면에 전달한다."""
+    from src.agent.graph import run
 
-    graph.run()은 FinalOutput만 반환하므로 동일한 그래프 초기화 방식으로
-    build_supervisor().invoke()를 사용한다. 검색·판단·검증 규칙은 변경하지 않는다.
-    """
-    from src.agent.graph import build_supervisor
-
-    state = build_supervisor().invoke({
-        "question": request["question"],
-        "question_id": request["question_id"],
-        "trace_id": request["trace_id"],
-        "trajectory": [], "results": [], "claims": [], "attempts": 0, "errors": [],
-    })
-    output = state.get("output")
-    if not isinstance(output, Mapping):
-        return blank_public()
-
-    # 현재 Supervisor는 검증된 출처 목록을 반환하지만 문장별 번호는 붙이지 않는다.
-    # 실제 두 검사 통과가 확인된 경우에만 번호 없는 답변과 별도 출처 목록을 허용.
-    show = output.get("status") in ("answered", "partial")
-    cite = state.get("cite_check") or {}
-    guard = state.get("output_guard") or {}
-    if show and (cite.get("passed") is not True or guard.get("allowed") is not True):
-        return blank_public()
-    return normalize_public_result(
-        {"output": output, "trajectory": state.get("trajectory", [])},
-        request_trace_id=request["trace_id"], allow_unlinked_citations=show,
-    )
+    raw = run(request["question"], question_id=request["question_id"])
+    # run()은 자체 TraceRecorder에서 실행 ID를 생성한다. UI가 준비한 ID와
+    # 비교하지 않고 실제 반환 ID의 유효성만 normalize_output에서 검사한다.
+    return normalize_public_result(raw)
 
 
 def call_runner(spec: str, request: Request):
