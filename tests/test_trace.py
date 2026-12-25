@@ -143,6 +143,7 @@ class TraceTests(unittest.TestCase):
         evidence = [{"evidence_id": "S1", "quote": "PRIVATE_QUOTE"}]
         draft = {"sentences": [{"text": claim["text"], "claim_ids": ["CL1"]}]}
         raw = json.dumps(draft)
+        expected_draft = {"sentences": [{"text": claim["text"], "claim_ids": ["CL1"], "kind": "main"}]}
         # 실제 생성 함수 + 실제 recorder, 외부 모델 응답과 전송만 모의.
         # 실패까지 포함하여 같은 실행 컨텍스트에서 시도 횟수를 읽는다.
         cases = [
@@ -165,7 +166,7 @@ class TraceTests(unittest.TestCase):
                         self.assertEqual(code, "error")
                     else:
                         self.assertEqual(code, "ok")
-                        self.assertEqual(result, draft)
+                        self.assertEqual(result, expected_draft)
                     self.assertEqual(request.call_count, expected)
                 with patch.object(trace, "_send", side_effect=TimeoutError) as send:
                     self.assertEqual(trace.close("answered" if code == "ok" else "hold"), "local")
@@ -189,12 +190,13 @@ class TraceTests(unittest.TestCase):
                    "qualification": None, "evidence_ids": ["S1"]}]
         evidence = [{"evidence_id": "S1", "quote": "quote"}]
         draft = {"sentences": [{"text": "supported", "claim_ids": ["CL1"]}]}
+        expected_draft = {"sentences": [{"text": "supported", "claim_ids": ["CL1"], "kind": "main"}]}
         trace = TraceRecorder()
         with patch.object(trace, "_span", side_effect=RuntimeError("trace failure")), \
              patch.object(answer, "_request", side_effect=[RuntimeError("first failure"), json.dumps(draft)]) as request:
             with trace.step("generate") as event:
                 try:
-                    self.assertEqual(answer.generate_answer(question, claims, evidence), draft)
+                    self.assertEqual(answer.generate_answer(question, claims, evidence), expected_draft)
                 finally:
                     event["attempts"] = answer.get_generation_attempts()
             self.assertEqual(request.call_count, 2)
