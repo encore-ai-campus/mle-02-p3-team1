@@ -98,3 +98,33 @@ class TestDirectEvidenceCoverage(unittest.TestCase):
         out = interpret('A 방식과 B 방식의 기본 설정 비교', request=lambda _: json.dumps(raw))
         self.assertIn('B 방식', out['search_query'])
         self.assertTrue(out['alternate_query'])
+
+
+class TestChecklistFocusCoverage(unittest.TestCase):
+    def test_verified_checklist_does_not_require_context_words_in_quotes(self):
+        result = {'template': 'C3', 'missing': [], 'rows': [
+            {'issue': 'ISS_TRANSFER', 'req': 'R06', 'chk': cid}
+            for cid in ('CK06_01', 'CK06_02')],
+            'evidence': [evidence('S1', 'GUIDE_001', 'graph'),
+                         evidence('S2', 'GUIDE_004', 'graph')]}
+        plan = {'intent': 'guide', 'issue_id': 'ISS_TRANSFER',
+                'req': 'R06', 'requested_parts': ['check'],
+                'focus_terms': [['상담 기록'], ['요약']]}
+        v = verify_claims('상담 기록 요약 서비스 국외이전 점검',
+                          [claim('CK06_01:check', 'S1'), claim('CK06_02:check', 'S2')],
+                          result, 1, plan=plan)
+        self.assertEqual(v['status'], 'sufficient')
+        self.assertEqual(v['missing'], [])
+
+    def test_missing_check_still_requires_research(self):
+        result = {'template': 'C3', 'missing': [], 'rows': [
+            {'issue': 'ISS_TRANSFER', 'req': 'R06', 'chk': 'CK06_01'}],
+            'evidence': [evidence('S1', 'GUIDE_001', 'graph')]}
+        plan = {'intent': 'guide', 'issue_id': 'ISS_TRANSFER',
+                'req': 'R06', 'requested_parts': ['check'],
+                'focus_terms': [['상담 기록'], ['요약']]}
+        v = verify_claims('상담 기록 요약 서비스 국외이전 점검',
+                          [claim('CK06_01:check', 'S1')], result, 1, plan=plan)
+        self.assertEqual(v['status'], 'partial')
+        self.assertEqual(v['next_action'], 'research')
+        self.assertIn('CK06_02', v['missing'])

@@ -173,6 +173,10 @@ def _coverage_missing(plan, allowed, result):
 def _focus_missing(plan, allowed, ev):
     if not plan or plan.get('intent') not in ('general', 'guide'):
         return []
+    # 검수된 쟁점의 점검 질문은 검색어가 아닌 체크리스트 충족 여부로 판정한다.
+    if (plan.get('intent') == 'guide' and plan.get('issue_id') in ISSUE_REQS
+            and set(plan.get('requested_parts') or ['check']) == {'check'}):
+        return []
     groups = plan.get('focus_terms') or []
     if not groups:
         return []
