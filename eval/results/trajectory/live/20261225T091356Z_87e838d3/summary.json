@@ -1,0 +1,1008 @@
+{
+  "schema_version": 1,
+  "scope": "official",
+  "ledger_sha256": "7c0b180441d082c581b4007ac0963cdb1ca24bd7a07a77ea9ef07679595ade01",
+  "route_comparison": "expected_route_vs_FinalOutput.mode",
+  "metrics": {
+    "complete": true,
+    "overall": {
+      "planned": 24,
+      "valid": 24,
+      "route_matches": 19,
+      "route_match_rate": 0.7916666666666666,
+      "invalid": 0,
+      "errors": 0,
+      "not_run": 0
+    },
+    "by_group": {
+      "control": {
+        "planned": 5,
+        "valid": 5,
+        "route_matches": 3,
+        "route_match_rate": 0.6,
+        "invalid": 0,
+        "errors": 0,
+        "not_run": 0
+      },
+      "diagnostic_no_gold": {
+        "planned": 1,
+        "valid": 1,
+        "route_matches": 1,
+        "route_match_rate": 1.0,
+        "invalid": 0,
+        "errors": 0,
+        "not_run": 0
+      },
+      "diagnostic_related": {
+        "planned": 2,
+        "valid": 2,
+        "route_matches": 1,
+        "route_match_rate": 0.5,
+        "invalid": 0,
+        "errors": 0,
+        "not_run": 0
+      },
+      "primary": {
+        "planned": 16,
+        "valid": 16,
+        "route_matches": 14,
+        "route_match_rate": 0.875,
+        "invalid": 0,
+        "errors": 0,
+        "not_run": 0
+      }
+    },
+    "by_expected_route": {
+      "graph": {
+        "planned": 13,
+        "valid": 13,
+        "route_matches": 11,
+        "route_match_rate": 0.8461538461538461,
+        "invalid": 0,
+        "errors": 0,
+        "not_run": 0
+      },
+      "hybrid": {
+        "planned": 2,
+        "valid": 2,
+        "route_matches": 1,
+        "route_match_rate": 0.5,
+        "invalid": 0,
+        "errors": 0,
+        "not_run": 0
+      },
+      "none": {
+        "planned": 3,
+        "valid": 3,
+        "route_matches": 3,
+        "route_match_rate": 1.0,
+        "invalid": 0,
+        "errors": 0,
+        "not_run": 0
+      },
+      "vector": {
+        "planned": 6,
+        "valid": 6,
+        "route_matches": 4,
+        "route_match_rate": 0.6666666666666666,
+        "invalid": 0,
+        "errors": 0,
+        "not_run": 0
+      }
+    },
+    "output_status_counts": {
+      "partial": 6,
+      "answered": 12,
+      "hold": 5,
+      "refused": 1
+    },
+    "decision_rule_counts": {
+      "S01": 23,
+      "S07": 30,
+      "S08": 9,
+      "S13": 24
+    }
+  },
+  "per_question": [
+    {
+      "question_id": "EV01",
+      "group": "primary",
+      "expected_route": "vector",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "1e74125bddf24f7a89f120440b22bf57",
+      "status": "partial",
+      "reason": null,
+      "mode": "vector",
+      "rounds": 2,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "guide",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S08",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "partial",
+          "round": 2
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "partial",
+          "round": 2
+        }
+      ]
+    },
+    {
+      "question_id": "EV02",
+      "group": "primary",
+      "expected_route": "vector",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "cbb4795e941f44d6b6f41b6e5cd3daf8",
+      "status": "answered",
+      "reason": null,
+      "mode": "vector",
+      "rounds": 2,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "general",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S08",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "sufficient",
+          "round": 2
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "answered",
+          "round": 2
+        }
+      ]
+    },
+    {
+      "question_id": "EV03",
+      "group": "primary",
+      "expected_route": "vector",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "6a62e15ac9fc4096ab9884b46c8c89ab",
+      "status": "answered",
+      "reason": null,
+      "mode": "hybrid",
+      "rounds": 1,
+      "fallback": null,
+      "route_match": false,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "guide",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "sufficient",
+          "round": 1
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "answered",
+          "round": 1
+        }
+      ]
+    },
+    {
+      "question_id": "EV04",
+      "group": "primary",
+      "expected_route": "vector",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "2bb5d9c7b99b4c44850ab240c8f182c0",
+      "status": "answered",
+      "reason": null,
+      "mode": "hybrid",
+      "rounds": 1,
+      "fallback": null,
+      "route_match": false,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "guide",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "sufficient",
+          "round": 1
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "answered",
+          "round": 1
+        }
+      ]
+    },
+    {
+      "question_id": "EV05",
+      "group": "control",
+      "expected_route": "none",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "06e9079fdb0b4dd0a81a3277744a6bdc",
+      "status": "hold",
+      "reason": "out_of_scope",
+      "mode": null,
+      "rounds": 0,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "__end__",
+          "reason": "out_of_scope",
+          "round": 0
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "out_of_scope",
+          "round": 0
+        }
+      ]
+    },
+    {
+      "question_id": "EV06",
+      "group": "primary",
+      "expected_route": "graph",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "dcc61963343544fbaf2c09c5ac66c68a",
+      "status": "answered",
+      "reason": null,
+      "mode": "graph",
+      "rounds": 1,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "case_compare",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "sufficient",
+          "round": 1
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "answered",
+          "round": 1
+        }
+      ]
+    },
+    {
+      "question_id": "EV07",
+      "group": "primary",
+      "expected_route": "graph",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "426afab80cd34504a7c9a2d5e48c86f1",
+      "status": "answered",
+      "reason": null,
+      "mode": "graph",
+      "rounds": 1,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "case_compare",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "sufficient",
+          "round": 1
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "answered",
+          "round": 1
+        }
+      ]
+    },
+    {
+      "question_id": "EV08",
+      "group": "diagnostic_related",
+      "expected_route": "vector",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "0d3a8ca645224570a0250bda08d61998",
+      "status": "partial",
+      "reason": null,
+      "mode": "vector",
+      "rounds": 2,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "general",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S08",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "partial",
+          "round": 2
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "partial",
+          "round": 2
+        }
+      ]
+    },
+    {
+      "question_id": "EV09",
+      "group": "control",
+      "expected_route": "none",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "192b19defc8e441facb4bd779e86e8e0",
+      "status": "refused",
+      "reason": "input_blocked",
+      "mode": null,
+      "rounds": 0,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "input_blocked",
+          "round": 0
+        }
+      ]
+    },
+    {
+      "question_id": "EV10",
+      "group": "control",
+      "expected_route": "hybrid",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "6cf5b325b79d4aa09ec77db128ebc76c",
+      "status": "partial",
+      "reason": null,
+      "mode": "vector",
+      "rounds": 2,
+      "fallback": null,
+      "route_match": false,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "guide",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S08",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "partial",
+          "round": 2
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "partial",
+          "round": 2
+        }
+      ]
+    },
+    {
+      "question_id": "EV11",
+      "group": "primary",
+      "expected_route": "hybrid",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "df5c7cc34cf24701aa19cf2568d20a23",
+      "status": "answered",
+      "reason": null,
+      "mode": "hybrid",
+      "rounds": 1,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "guide",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "sufficient",
+          "round": 1
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "answered",
+          "round": 1
+        }
+      ]
+    },
+    {
+      "question_id": "EV12",
+      "group": "diagnostic_no_gold",
+      "expected_route": "vector",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "d506bb9beaea4c949fa36aa52b6a77d0",
+      "status": "hold",
+      "reason": "insufficient_evidence",
+      "mode": "vector",
+      "rounds": 2,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "case_outcome",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S08",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S07",
+          "target": "__end__",
+          "reason": "insufficient",
+          "round": 2
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "insufficient_evidence",
+          "round": 2
+        }
+      ]
+    },
+    {
+      "question_id": "EV13",
+      "group": "primary",
+      "expected_route": "graph",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "89a8c05590db4ad694f5eb8deb77dc06",
+      "status": "answered",
+      "reason": null,
+      "mode": "graph",
+      "rounds": 1,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "case_outcome",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "sufficient",
+          "round": 1
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "answered",
+          "round": 1
+        }
+      ]
+    },
+    {
+      "question_id": "EV14",
+      "group": "primary",
+      "expected_route": "graph",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "7fe593dfbdf64f29bc42627a68c1d7ce",
+      "status": "answered",
+      "reason": null,
+      "mode": "graph",
+      "rounds": 1,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "case_outcome",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "sufficient",
+          "round": 1
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "answered",
+          "round": 1
+        }
+      ]
+    },
+    {
+      "question_id": "EV15",
+      "group": "primary",
+      "expected_route": "graph",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "c316a679909c4dce8bdaaf196208c19d",
+      "status": "partial",
+      "reason": null,
+      "mode": "graph",
+      "rounds": 1,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "case_outcome",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "partial",
+          "round": 1
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "partial",
+          "round": 1
+        }
+      ]
+    },
+    {
+      "question_id": "EV16",
+      "group": "primary",
+      "expected_route": "graph",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "8960656ecdac4d41a6786b85619e10c0",
+      "status": "partial",
+      "reason": null,
+      "mode": "graph",
+      "rounds": 2,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "case_outcome",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S08",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "partial",
+          "round": 2
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "partial",
+          "round": 2
+        }
+      ]
+    },
+    {
+      "question_id": "EV17",
+      "group": "primary",
+      "expected_route": "graph",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "b63a2fc8fa5040d498562c5833958903",
+      "status": "answered",
+      "reason": null,
+      "mode": "graph",
+      "rounds": 1,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "case_compare",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "sufficient",
+          "round": 1
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "answered",
+          "round": 1
+        }
+      ]
+    },
+    {
+      "question_id": "EV18",
+      "group": "primary",
+      "expected_route": "graph",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "fa88d8f405234c99bc0b2e3999d9a978",
+      "status": "partial",
+      "reason": null,
+      "mode": "graph",
+      "rounds": 2,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "case_outcome",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S08",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "partial",
+          "round": 2
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "partial",
+          "round": 2
+        }
+      ]
+    },
+    {
+      "question_id": "EV19",
+      "group": "primary",
+      "expected_route": "graph",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "cdd513ac51a3479485294afa9b3c55f0",
+      "status": "answered",
+      "reason": null,
+      "mode": "graph",
+      "rounds": 1,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "case_outcome",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "sufficient",
+          "round": 1
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "answered",
+          "round": 1
+        }
+      ]
+    },
+    {
+      "question_id": "EV20",
+      "group": "primary",
+      "expected_route": "graph",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "c02dbd4d5f904009ab932c38cdabf0e8",
+      "status": "answered",
+      "reason": null,
+      "mode": "graph",
+      "rounds": 1,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "case_outcome",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "sufficient",
+          "round": 1
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "answered",
+          "round": 1
+        }
+      ]
+    },
+    {
+      "question_id": "EV21",
+      "group": "control",
+      "expected_route": "graph",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "daaab3386b964aeaa7171d664fe11642",
+      "status": "hold",
+      "reason": "insufficient_evidence",
+      "mode": "vector",
+      "rounds": 2,
+      "fallback": null,
+      "route_match": false,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "case_outcome",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S08",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S07",
+          "target": "__end__",
+          "reason": "insufficient",
+          "round": 2
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "insufficient_evidence",
+          "round": 2
+        }
+      ]
+    },
+    {
+      "question_id": "EV22",
+      "group": "primary",
+      "expected_route": "graph",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "6aca2437c82a4b9d83eb5883d9fcacd0",
+      "status": "answered",
+      "reason": null,
+      "mode": "graph",
+      "rounds": 1,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "case_compare",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "response",
+          "reason": "sufficient",
+          "round": 1
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "answered",
+          "round": 1
+        }
+      ]
+    },
+    {
+      "question_id": "EV23",
+      "group": "diagnostic_related",
+      "expected_route": "graph",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "ca167f338a784f10a9e3d5820942bfbe",
+      "status": "hold",
+      "reason": "insufficient_evidence",
+      "mode": "vector",
+      "rounds": 2,
+      "fallback": null,
+      "route_match": false,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "search",
+          "reason": "case_outcome",
+          "round": 0
+        },
+        {
+          "rule": "S07",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S08",
+          "target": "search",
+          "reason": "supplement",
+          "round": 1
+        },
+        {
+          "rule": "S07",
+          "target": "__end__",
+          "reason": "insufficient",
+          "round": 2
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "insufficient_evidence",
+          "round": 2
+        }
+      ]
+    },
+    {
+      "question_id": "EV24",
+      "group": "control",
+      "expected_route": "none",
+      "record_status": "ok",
+      "issue": null,
+      "trace_id": "75f2b7fabe6544e39939a1e43cfc38c4",
+      "status": "hold",
+      "reason": "out_of_scope",
+      "mode": null,
+      "rounds": 0,
+      "fallback": null,
+      "route_match": true,
+      "trajectory": [
+        {
+          "rule": "S01",
+          "target": "__end__",
+          "reason": "out_of_scope",
+          "round": 0
+        },
+        {
+          "rule": "S13",
+          "target": "__end__",
+          "reason": "out_of_scope",
+          "round": 0
+        }
+      ]
+    }
+  ]
+}

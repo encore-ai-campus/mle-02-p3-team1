@@ -36,7 +36,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - [x] M5 벡터 기준선 구현 및 예비 평가 | 12/23
 - [x] M5 벡터 기준선 공식 평가(최종 24문항 교차 검수·고정 후) | 12/23
 - [x] M5 RAGAS 비교 평가·실패 원인 분석 | 12/24
-- [ ] M5 독립 평가 24문항 재실행 | 12/25
+- [x] M5 독립 평가 24문항 재실행 | 12/25
 - [x] M5 RAGAS·검색 리포트 | 12/26
 
 ### M6 Guardrails
@@ -51,8 +51,8 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - [x] M7 Langfuse 추적 기능 구현·Trace 조회·단위 테스트 | 12/23
 - [x] M7 Langfuse 실제 Supervisor 연결·단계별 기록 확인 | 12/23
 - [x] M7 trajectory 기록 | 12/24
-- [ ] M7 오류 원인 분석·수정 | 12/25
-- [ ] M7 trajectory 리포트 | 12/26
+- [x] M7 오류 원인 분석·수정 | 12/25
+- [x] M7 trajectory 리포트 | 12/26
 
 ### M8 Streamlit·README
 - [x] M8 저장소 생성 | 12/17
@@ -72,6 +72,9 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - Supervisor 질문 해석에 검수 사건 목록 반영, 비교 검색어 보존 및 직접 근거 부족 판정 보완.
 - 체크리스트 기반 점검 질문의 근거 충분성 판정 보완, 시연 1번 정상 답변 복구 및 전체 회귀 테스트 249개 통과.
 - 질문 해석 검색어 형식 오류 처리 보완, 전체 회귀 테스트 251개 통과 및 오류 문항 3건 재실행 시 정상 검색 진입 확인.
+- 그래프 처분 주장의 위반 소지 검증, 벡터 답변의 비교표·각주 보존, Trace 테스트 반환 계약 수정.
+- 다른 PC에서 최신 main 설치 환경 확인, 시연 5문항 및 독립 공식 평가 재실행.
+- Trajectory 중간·최종 평가 결과 보존, 검색 방식 불일치 및 시스템 오류 개선 결과 분석, 리포트 확정.
 
 ### 12/24
 - README에 UI 사용법·디버깅·시연·회고·한계 절 추가, 프로젝트 구조·역할·문서 목록을 main 파일 기준으로 정정.
@@ -162,3 +165,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - src/ui/README.md
 - src/evaluation/README.md
 - src/evaluation/guardrails/README.md
+- Guardrails: docs/guardrails.md
+- Trajectory: docs/trajectory.md
+- eval/results/trajectory/live/
+- src/evaluation/trajectory/README.md
