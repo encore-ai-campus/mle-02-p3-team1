@@ -276,9 +276,22 @@ RAGAS의 동일 문항(EV01) 비교 결과:
 
 비교 가능 표본이 1문항으로 매우 작으므로 전체 GraphRAG 성능의 우위를 단정하지 않는다. 보류 및 미채점 문항은 분모와 사유를 구분하여 보고한다. 상세 기록은 [RAGAS 리포트](docs/ragas_report.md), [Guardrails 리포트](docs/guardrails.md)에서 확인할 수 있다.
 
-### 10-3. 수정 및 재평가
+### 10-3. 수정 및 재평가 (12/25)
 
-12/25 질문 해석, 직접 근거 판정 및 체크리스트 충분성 판정을 보완했다. 전체 회귀 테스트 249개를 통과했고 시연 1번의 정상 답변·검색 1회, 점검 항목 6개 및 인용 7개를 확인했다. 수정본 기준 독립 공식 24문항 재평가 결과는 완료 후 리포트에 반영한다.
+질문 해석, 비교 검색어 보존, 직접 근거 및 체크리스트 충분성 판정, 검색어 형식 오류 처리를 보완했다. 최종 main(510f46f) 기준 별도 Windows PC에서 공식 재평가를 진행했다.
+
+| 평가 | 최초 (12/24) | 최종 (12/25) |
+|---|---|---|
+| RAGAS 벡터 유효 채점 | 1/16 | 1/16 |
+| RAGAS GraphRAG 유효 채점 | 10/16 (62.5%) | 15/16 (93.75%) |
+| Trajectory 검색 방식 일치 | 15/24 (62.5%) | 19/24 (79.17%) |
+
+- 전체 회귀 테스트 251/251 통과 및 시연 5문항 정상 동작.
+- RAGAS 48건, trajectory 24문항 재실행 완료. 시스템 오류 0건.
+- 동일 문항(EV01) Faithfulness 0.8333 / 0.9000, Answer Relevancy 0.5878 / 0.5294(벡터 단독 / GraphRAG).
+- 동일 채점 문항이 1개이며 GraphRAG의 Faithfulness 0점 문항도 9개이므로, 전체 성능 우위를 단정할 수 없다.
+
+상세 결과: [RAGAS 리포트](docs/ragas_report.md), [Trajectory 리포트](docs/trajectory.md).
 
 ## 11. 시연
 
@@ -308,7 +321,7 @@ RAGAS의 동일 문항(EV01) 비교 결과:
 
 - 하나의 결정문에 여러 위반과 처분이 함께 있는 경우 벡터 검색만으로는 귀속 관계를 구분하기 어려워, 지적과 처분을 그래프로 연결하고 원문 위치로 검증했다.
 - 주장별 근거 대조와 요청 범위의 충분성 판정을 분리해, 확인되지 않은 주장은 답변에서 빼거나 보류한다.
-- 공식 평가 중 발견한 오류와 시연 회귀 문제를 분석하고 담당 모듈별로 수정했다. 단위 테스트뿐 아니라 실제 시연과 독립적인 재평가로 수정 결과를 확인한다.
+- 최종 RAGAS 비교에서도 동일 채점 문항은 1개뿐이다. 일부 질문의 근거 검색·답변 범위 및 구조화 근거의 평가 context 표현에 개선 여지가 남아 있다.
 
 ### 한계
 
@@ -330,6 +343,7 @@ RAGAS의 동일 문항(EV01) 비교 결과:
 | [docs/data_collection_guide.md](docs/data_collection_guide.md) | 원문 수집 형식과 doc_id 규칙 |
 | [docs/ragas_report.md](docs/ragas_report.md) | RAGAS 비교 평가와 검색 결과 |
 | [docs/guardrails.md](docs/guardrails.md) | 입출력 검사 시나리오와 평가 결과 |
+| [docs/trajectory.md](docs/trajectory.md) | Trajectory 공식 평가 결과와 다른 PC 재현 기록 |
 | [PROGRESS.md](PROGRESS.md) | 단계별 진행 현황 |
 | [src/ingest/README.md](src/ingest/README.md) | 데이터 적재 및 연결 확인 |
 | [src/evaluation/README.md](src/evaluation/README.md) | 벡터 단독 검색 기준선 평가 |
