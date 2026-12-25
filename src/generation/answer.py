@@ -14,6 +14,7 @@ import os
 import re
 from pathlib import Path
 import sys
+import textwrap
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -50,6 +51,9 @@ extractive=true인 주장은 일반 설명용 원문 근거다. text에서 빈 �
 같은 근거에서 서로 다른 관련 구절이 필요하면 각각 별도의 문장으로 반환할 수 있다.
 한 단위 전체 또는 연속된 여러 단위 전체를 그대로 인용하되 공백만 정리할 수 있다. 조건·예외·부정·행위 주체를
 잘라 뜻을 바꾸지 마라. 원문에 답이 없다면 해당 주장을 생략하라.
+비교표가 직접 답하는 경우에는 열 제목과 비교값이 함께 있는 표 단위 전체를 선택하고,
+관계없는 앞뒤 설명은 제외하라. 표의 제목에 번호가 달린 각주는 코드에서 원문과 연결하므로
+표와 연결되지 않는 다른 각주를 추측하거나 내용을 추가하지 마라.
 벡터 원문으로 특정 사건의 위반·처분·금액을 판단하거나 다른 사건에 귀속시키지 마라.
 각 문장의 claim_ids는 실제 구절 또는 주장에 대응하는 ID 하나만 담아라.
 다른 근거를 합쳐 새 사실을 만들지 마라. 동일 구절 반복, 위반 소지의 확정, 금액 변경,
@@ -120,7 +124,15 @@ def _citation_units(quote: str) -> list[str]:
     원문 자체에서 누락된 앞뒤 문맥까지 복원하거나 의미를 판정하지는 않는다.
     """
     # 번호(1.)·소수/날짜·영문 약어의 마침표를 문장 끝으로 오인하지 않는다.
-    parts = re.split(r"(?<![\dA-Za-z]\.)(?<=[.!?。！？])\s+|\n[ \t]*\n+", quote)
+    sentence_boundary = r"(?<![\dA-Za-z]\.)(?<=[.!?。！？])\s+"
+    paragraph_boundary = r"\n[ \t]*\n+"
+    tables = {block for block, _, _ in _comparison_tables(quote)}
+    if tables:
+        # 비교표의 셀 내부 문장부호 때문에 열 제목이나 조건이 분리되지 않도록 한다.
+        parts = [part for block in re.split(paragraph_boundary, quote)
+                 for part in ([block] if block in tables else re.split(sentence_boundary, block))]
+    else:
+        parts = re.split(sentence_boundary + "|" + paragraph_boundary, quote)
     continuation = re.compile(
         r"^(?:다만|단|그러나|하지만|예외적으로|반면|이 경우|그 경우|이러한 경우|그렇지 않은 경우)(?=[\s,.:：]|$)"
     )
@@ -154,6 +166,121 @@ def _complete_excerpt(selected: str, units: list[str]) -> bool:
             if not selected.startswith(passage + " "):
                 break
     return False
+
+
+def _comparison_tables(quote: str) -> list[tuple[str, str, str | None]]:
+    """공백으로 열이 구별되는 비교표만 인식한다. 불확실한 행은 재조립하지 않는다."""
+    blocks = re.split(r"\n[ \t]*\n+", quote)
+    tables = []
+    for i, block in enumerate(blocks):
+        lines = block.splitlines()
+        if len(lines) < 2:
+            continue
+        header = re.split(r"[ \t]{2,}", lines[0].strip())
+        if len(header) < 3 or header[0] != "구분":
+            continue
+        if not any(len(re.split(r"[ \t]{2,}", line.strip())) == len(header)
+                   for line in lines[1:] if line.strip()):
+            continue
+        caption = ""
+        number = None
+        if i and re.fullmatch(r"<[^<>\n]+>", blocks[i - 1].strip()):
+            caption = blocks[i - 1].strip()
+            match = re.search(r"(\d+)\)>$", caption)
+            if match:
+                number = match[1]
+        tables.append((block, caption, number))
+    return tables
+
+
+def _nearby_source(left: Evidence, right: Evidence) -> bool:
+    """동일 원문 해시와 겹치거나 맞닿은 청크만 각주 연결 대상으로 허용한다."""
+    if left["evidence_id"] == right["evidence_id"]:
+        return True
+    if (not left.get("doc_id") or left.get("doc_id") != right.get("doc_id")
+            or not left.get("source_hash") or left.get("source_hash") != right.get("source_hash")):
+        return False
+    a, b, c, d = left.get("start"), left.get("end"), right.get("start"), right.get("end")
+    return (all(type(x) is int for x in (a, b, c, d))
+            and 0 <= a < b and 0 <= c < d and a <= c <= b)
+
+
+def _footnote_passages(quote: str, number: str, after: int = 0) -> list[str]:
+    """번호가 일치하고 다음 문단/각주 경계까지 확인된 원문 각주만 선택한다."""
+    lines = quote.splitlines(keepends=True)
+    notes = []
+    offset = 0
+    for i, line in enumerate(lines):
+        start, offset = offset, offset + len(line)
+        if start < after or not re.match(r"^[ \t]*" + re.escape(number) + r"\)[ \t]+\S", line):
+            continue
+        end = i + 1
+        while end < len(lines) and lines[end].strip() and not re.match(r"^[ \t]*\d+\)[ \t]+", lines[end]):
+            end += 1
+        # 청크 끝에서 끊긴 각주를 완전한 조건으로 추정하지 않는다.
+        if end < len(lines):
+            notes.append(_compact("".join(lines[i:end])))
+    return notes
+
+
+def _include_table_footnotes(draft: Draft, extractive: dict[str, list[str]],
+                             claims: list[Claim], evidence: list[Evidence]) -> Draft:
+    """선택된 비교표의 명시 각주를 승인된 근거에서만 찾아 별도 인용으로 붙인다."""
+    by_eid = {e["evidence_id"]: e for e in evidence}
+    sources = {c["claim_id"]: by_eid[c["evidence_ids"][0]]
+               for c in claims if c.get("verdict") == "supported" and c.get("claim_id") in extractive}
+    rows = draft["sentences"]
+    result = []
+    added = set()
+    for row in rows:
+        result.append(row)
+        cid = row["claim_ids"][0]
+        src = sources.get(cid)
+        if not src or not str(src.get("doc_id", "")).startswith(("GUIDE_", "FAQ_")):
+            continue
+        for block, _, number in _comparison_tables(src["quote"]):
+            if not number or _compact(block) not in row["text"]:
+                continue
+            candidates = {}
+            block_end = src["quote"].find(block) + len(block)
+            for other_id, other in sources.items():
+                if _nearby_source(src, other):
+                    after = block_end if src["evidence_id"] == other["evidence_id"] else (
+                        src["start"] + block_end - other["start"]
+                    )
+                    for note in _footnote_passages(other["quote"], number, after):
+                        candidates.setdefault(note, other_id)
+            # 없거나 서로 다른 각주가 같은 번호를 가지면 안전하게 보류한다.
+            if len(candidates) != 1:
+                raise GenerationError("insufficient_evidence")
+            note, note_id = next(iter(candidates.items()))
+            if any(_nearby_source(src, sources[r["claim_ids"][0]])
+                   and note in r["text"] for r in rows if r["claim_ids"][0] in sources):
+                continue
+            key = (note_id, note)
+            if key not in added:
+                result.append({"text": note, "claim_ids": [note_id]})
+                added.add(key)
+    return {"sentences": result}
+
+
+def _restore_table_layout(text: str, quote: str) -> tuple[str, bool]:
+    """검증된 표 전체의 원래 줄/열 배치를 보존한다. 내용은 편집하지 않는다."""
+    formatted = False
+    for block, caption, _ in _comparison_tables(quote):
+        passage = _compact(block)
+        if passage not in text or "```" in block or "```" in caption:
+            continue
+        raw = textwrap.dedent(block).strip("\n")
+        if caption:
+            combined = _compact(caption) + " " + passage
+            if combined in text:
+                passage = combined
+            raw = caption + "\n\n" + raw
+        # 인용 번호가 Supervisor에서 덧붙으므로 닫는 fence 다음에 줄바꿈 유지.
+        text = text.replace(passage, "\n\n```text\n" + raw + "\n```\n", 1)
+        formatted = True
+    return text, formatted
 
 
 def _topic_particle(text: str) -> str:
@@ -287,11 +414,14 @@ def _present(draft: Draft, graph_parts: dict, extractive: dict[str, list[str]], 
                 if isinstance(doc, str) and doc.startswith("DEC_"):
                     # 결정문 원문은 해당 문서의 인용으로만 표시한다. 질문의 사건에 귀속시키지 않는다.
                     text = f"결정문 {doc} 원문: “{text}”"
+                table_formatted = False
+                if isinstance(doc, str) and doc.startswith(("GUIDE_", "FAQ_")):
+                    text, table_formatted = _restore_table_layout(text, src["quote"])
                 if vector_count > 1:
                     heading = "\n" if have_vector else (
                         ("\n\n" if order else "") + "자료에서 확인한 내용입니다.\n\n"
                     )
-                    text = heading + "- " + text
+                    text = heading + ("" if table_formatted else "- ") + text
                 have_vector = True
             elif cid.endswith(":check"):
                 text = ("\n" if order else "") + "- " + text
@@ -416,6 +546,7 @@ def generate_answer(question: str, claims: list[Claim], evidence: list[Evidence]
         try:
             # SDK 재시도는 비활성화. 입력과 메시지는 최초 시도와 동일하다.
             draft = _validate(_request(messages), display, extractive=extractive)
+            draft = _include_table_footnotes(draft, extractive, claims, evidence)
             return _present(draft, graph_parts, extractive, claims, evidence)
         except Exception as error:
             # 질문, 근거, 모델 초안, SDK 예외 전문, 비밀키를 기록하지 않는다.
