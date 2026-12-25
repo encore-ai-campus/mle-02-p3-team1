@@ -68,6 +68,9 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - [ ] M8 발표 자료, 시연 리허설 | 12/27
 
 ## 일지
+### 12/25
+- Supervisor 질문 해석에 검수 사건 목록 반영, 비교 검색어 보존 및 직접 근거 부족 판정 보완.
+
 ### 12/24
 - README에 UI 사용법·디버깅·시연·회고·한계 절 추가, 프로젝트 구조·역할·문서 목록을 main 파일 기준으로 정정.
 - Supervisor 실행에 Langfuse 기록 모듈 연결(단계·분기 기록, 실행 Trace ID로 기록 조회).
@@ -120,7 +123,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - docs/graph_schema.md
 - docs/interface_spec.md
 - docs/scope_and_schedule.md
-- docs/ragas_report.md
+- RAGAS: docs/ragas_report.md
 - docs/images/
 - data/raw/
 - data/checklist.jsonl

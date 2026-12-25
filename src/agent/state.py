@@ -1,5 +1,5 @@
 """팀 공통 타입. interface_spec 1절을 그대로 옮긴 것."""
-from typing import Literal, Optional, TypedDict
+from typing import Literal, NotRequired, Optional, TypedDict
 
 Mode = Literal["vector", "graph", "hybrid"]
 Template = Literal["C1", "C2", "C3", "C4"]
@@ -10,6 +10,7 @@ class SearchPlan(TypedDict):
     intent: Literal["guide", "case_compare", "case_check", "case_outcome",
                     "general", "out_of_scope", "ambiguous"]
     requested_parts: list[str]      # 사용자가 물은 항목. 예: ["outcome", "amount"]
+    focus_terms: NotRequired[list[list[str]]]  # 직접 근거의 최소 개념별 검색어
     mode: Optional[Mode]            # make_plan은 None, 검색 팀이 채움
     template: Optional[Template]    # make_plan은 None, 검색 팀이 채움
     doc_id: Optional[str]           # C1, C2, C4
