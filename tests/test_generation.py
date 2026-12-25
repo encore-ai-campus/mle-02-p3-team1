@@ -533,6 +533,118 @@ class GenerationTests(unittest.TestCase):
                     generate_answer("확인할 사항은?", claims, evidence)
                 self.assertEqual(req.call_count, 2)
 
+    def test_vector_comparison_table_preserves_actual_guide_footnote_and_layout(self):
+        """실제 GUIDE_001의 표와 다음 청크 각주를 원래 승인 ID로 인용한다."""
+        from src.agent.cite_check import check_citations
+        from src.agent.reason import build_claims
+        from src.ingest.documents import read_documents, split_document
+
+        document, = read_documents(answer.ROOT, ["GUIDE_001"])
+        chunks = {chunk.chunk_id: chunk for chunk in split_document(document)}
+        evidence = []
+        for eid in ("GUIDE_001_C044", "GUIDE_001_C045"):
+            chunk = chunks[eid]
+            evidence.append({"evidence_id": eid, "doc_id": document.doc_id,
+                             "retriever": "vector", "quote": chunk.text,
+                             "source_hash": chunk.source_hash, "start": chunk.start, "end": chunk.end})
+        question = "개인용과 기업용 API의 기본 학습 설정은 각각 어떻게 다른가요?"
+        claims = build_claims(question, {"status": "ok", "evidence": evidence})
+        for claim in claims:
+            claim["verdict"] = "supported"
+        table = next(block.strip("\n") for block in evidence[0]["quote"].split("\n\n")
+                     if block.lstrip().startswith("구분"))
+        note = "17) OpenAI ChatGPT 서비스 중심으로 정리(’25. 8. 3. 기준)"
+        raw = {"sentences": [{"text": " ".join(table.split()), "claim_ids": [claims[0]["claim_id"]]}]}
+        snapshot = deepcopy((claims, evidence))
+        with patch.object(answer, "_request", return_value=json.dumps(raw)) as request:
+            draft = generate_answer(question, claims, evidence)
+        rows = draft["sentences"]
+        self.assertEqual([row["claim_ids"] for row in rows],
+                         [["GUIDE_001_C044:general"], ["GUIDE_001_C045:general"]])
+        self.assertIn("```text\n", rows[0]["text"])
+        self.assertIn("개인용 vs. 기업용 API 라이선스 비교17)", rows[0]["text"])
+        self.assertIn("기본적으로 학습 활용(opt-out 가능)", rows[0]["text"])
+        self.assertIn("학습 미활용(기본값)", rows[0]["text"])
+        self.assertTrue(any(line.lstrip().startswith("AI 학습 활용")
+                            for line in rows[0]["text"].splitlines()))
+        self.assertTrue(rows[0]["text"].endswith("```\n"))
+        self.assertTrue(rows[1]["text"].endswith(note))
+        self.assertNotIn("16) API(", rows[1]["text"])
+        final = " ".join(f"{row['text']} [{i}]" for i, row in enumerate(rows, 1))
+        self.assertIn("```\n [1]", final)
+        self.assertTrue(final.endswith(note + " [2]"))
+        self.assertTrue(check_citations(draft, claims, evidence)["passed"])
+        self.assertEqual((claims, evidence), snapshot)
+        request.assert_called_once()
+
+    def _comparison_fixture(self, *, numbered=True):
+        table = "구분    A 방식    B 방식\n학습    기본 허용. 선택 해제 가능    학습 미활용"
+        quote = ("<방식 비교7)>\n\n" if numbered else "<방식 비교>\n\n") + table + "\n\n다른 설명."
+        note = "7) 2025년 기준, 특정 서비스에 한함."
+        tail = note + "\n\n별도 설명."
+        evidence = [
+            {"evidence_id": "G1", "doc_id": "GUIDE_099", "retriever": "vector",
+             "source_hash": "same-source", "start": 0, "end": len(quote), "quote": quote},
+            {"evidence_id": "G2", "doc_id": "GUIDE_099", "retriever": "vector",
+             "source_hash": "same-source", "start": len(quote), "end": len(quote) + len(tail), "quote": tail},
+        ]
+        claims = [{"claim_id": f"{e['evidence_id']}:general", "text": e["quote"],
+                   "evidence_ids": [e["evidence_id"]], "verdict": "supported"} for e in evidence]
+        picked = {"text": " ".join(table.split()), "claim_ids": ["G1:general"]}
+        return evidence, claims, picked, note
+
+    def test_vector_comparison_table_rejects_partial_row_and_keeps_unmarked_table(self):
+        evidence, claims, picked, _ = self._comparison_fixture(numbered=False)
+        clipped = {**picked, "text": "선택 해제 가능 학습 미활용"}
+        self.assertIn(clipped["text"], picked["text"])
+        with patch.object(answer, "_request", return_value=json.dumps({"sentences": [clipped]})) as request:
+            with self.assertRaisesRegex(GenerationError, "^generation_failed$"):
+                generate_answer("학습 설정 비교", claims, evidence)
+            self.assertEqual(request.call_count, 2)
+        with patch.object(answer, "_request", return_value=json.dumps({"sentences": [picked]})) as request:
+            draft = generate_answer("학습 설정 비교", claims[:1], evidence[:1])
+        self.assertEqual(len(draft["sentences"]), 1)
+        self.assertIn("A 방식    B 방식\n학습", draft["sentences"][0]["text"])
+        request.assert_called_once()
+
+    def test_vector_comparison_table_rejects_unverified_or_wrong_footnote(self):
+        for variant in ("missing", "unsupported", "other_doc", "other_hash", "nonadjacent", "truncated", "ambiguous"):
+            with self.subTest(variant=variant):
+                evidence, claims, picked, note = self._comparison_fixture()
+                if variant == "missing":
+                    evidence, claims = evidence[:1], claims[:1]
+                elif variant == "unsupported":
+                    claims[1]["verdict"] = "insufficient"
+                elif variant == "other_doc":
+                    evidence[1]["doc_id"] = "GUIDE_098"
+                elif variant == "other_hash":
+                    evidence[1]["source_hash"] = "different-source"
+                elif variant == "nonadjacent":
+                    evidence[1]["start"] += 100
+                    evidence[1]["end"] += 100
+                elif variant == "truncated":
+                    evidence[1]["quote"] = "7) 2025년 기준, 특정 서비스에"
+                    evidence[1]["end"] = evidence[1]["start"] + len(evidence[1]["quote"])
+                    claims[1]["text"] = evidence[1]["quote"]
+                elif variant == "ambiguous":
+                    evidence[1]["quote"] = note + "\n\n7) 다른 기준\n\n별도 설명."
+                    evidence[1]["end"] = evidence[1]["start"] + len(evidence[1]["quote"])
+                    claims[1]["text"] = evidence[1]["quote"]
+                with patch.object(answer, "_request", return_value=json.dumps({"sentences": [picked]})) as request:
+                    with self.assertRaisesRegex(GenerationError, "^insufficient_evidence$"):
+                        generate_answer("학습 설정 비교", claims, evidence)
+                    request.assert_called_once()
+
+    def test_vector_comparison_table_does_not_duplicate_selected_footnote(self):
+        evidence, claims, picked, note = self._comparison_fixture()
+        raw = {"sentences": [picked, {"text": note, "claim_ids": ["G2:general"]}]}
+        with patch.object(answer, "_request", return_value=json.dumps(raw)) as request:
+            draft = generate_answer("학습 설정 비교", claims, evidence)
+        self.assertEqual(len(draft["sentences"]), 2)
+        self.assertEqual(sum(row["text"].count(note) for row in draft["sentences"]), 1)
+        self.assertEqual(draft["sentences"][1]["claim_ids"], ["G2:general"])
+        request.assert_called_once()
+
     def test_graph_groups_distinct_measures_without_moving_amounts_between_them(self):
         from src.agent.cite_check import check_citations
         # 알려진 사건에 한정하지 않는 일반 그룹 규칙. 두 처분의 금액과 부과 여부를 섞으면 안 된다.
