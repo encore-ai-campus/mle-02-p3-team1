@@ -81,3 +81,195 @@
 - [최초 채점 요약](../eval/results/ragas/live/20261224T082523860512Z/summary.json)
 - [재채점 문항별 결과](../eval/results/ragas/live/20261224T082523860512Z/per_question_retry.json)
 - [재채점 점수 요약](../eval/results/ragas/live/20261224T082523860512Z/summary_retry.json)
+
+## 12/25 독립 공식 재평가
+
+### 실행 조건 및 검증
+
+- 실제 실행 커밋: `cbadc61deb9641b7440ec1ad4e91e7010c2fc2ba`
+- 실행 환경: 별도 PC(Windows), 기존 평가 코드와 동일 모델 설정 사용.
+- 판정 모델: gpt-6.1-terra, 임베딩: text-embedding-3-small.
+- 고정 24문항 × 2시스템 = 48건 실행 완료. primary 16, control 5, diagnostic 3.
+- RAGAS 원장 SHA256: `6e7771d73c72ad97840875b78a64a1b38eb170c55a0d2d834972013e2b88b47d`. Windows 줄바꿈에 따른 차이가 보고되었다. trajectory 원장 SHA256은 기존 `7c0b180441d082c581b4007ac0963cdb1ca24bd7a07a77ea9ef07679595ade01`와 일치한다.
+- 최초·재평가 결과 파일 48건의 문항 ID, 시스템, 질문 본문, 정답 근거, 정답 문서 ID, 기대 경로 및 그룹을 대조한 결과 모두 동일하며 중복 실행 행 없음.
+
+### 채점 가능 문항 및 실행 결과 비교
+
+| 항목 | 12/24 최초 평가 | 12/25 독립 재평가 |
+|---|---:|---:|
+| 벡터 단독 유효 채점 | 1/16 (6.25%) | 1/16 (6.25%) |
+| GraphRAG 유효 채점 | 10/16 (62.50%) | 14/16 (87.50%) |
+| 양쪽 유효한 동일 문항 | 1/16 | 1/16 |
+| trajectory 기대 검색 방식 일치 | 15/24 (62.50%) | 19/24 (79.17%) |
+
+GraphRAG의 채점 가능 문항은 4개 증가했고, 기대 검색 방식 일치율은 16.67%p 증가했다. 다만 채점 가능 여부와 검색 방식 일치 여부는 정답률을 의미하지 않는다.
+
+### 동일 문항 비교 (EV01)
+
+| 평가일 | 지표 | 벡터 단독 | GraphRAG |
+|---|---|---:|---:|
+| 12/24 | Faithfulness | 0.8750 | 1.0000 |
+| 12/24 | Answer relevancy | 0.5434 | 0.5232 |
+| 12/25 | Faithfulness | 0.9167 | 0.9000 |
+| 12/25 | Answer relevancy | 0.5164 | 0.5310 |
+
+양쪽 유효한 문항은 여전히 EV01 한 건이다. 이 문항은 두 방식 모두 실제 검색 경로가 vector였으므로, 위 수치만으로 그래프 검색 자체의 성능 향상을 주장할 수 없다.
+
+### 유효 문항 전체의 기술통계 (비동일 표본)
+
+| 평가일 | 시스템 | 유효 문항 | Faithfulness 평균 | Answer relevancy 평균 |
+|---|---|---:|---:|---:|
+| 12/24 | 벡터 단독 | 1 | 0.8750 | 0.5434 |
+| 12/24 | GraphRAG | 10 | 0.2436 | 0.4708 |
+| 12/25 | 벡터 단독 | 1 | 0.9167 | 0.5164 |
+| 12/25 | GraphRAG | 14 | 0.1952 | 0.4873 |
+
+위 표는 각 시스템의 채점 가능 문항 전체 점수를 별도로 집계한 것으로, 동일 문항을 비교한 summary.json의 평균과 구분한다. 채점 가능 문항 수가 달라 성능의 직접 비교에는 사용하지 않는다. GraphRAG Faithfulness 0점 문항은 최초 6개, 재평가 9개다.
+
+### 재평가 실행 상태 (전체 24문항)
+
+| 시스템 | answered | partial | hold | clarify | refused |
+|---|---:|---:|---:|---:|---:|
+| vector | 0 | 2 | 21 | 0 | 1 |
+| graphrag | 9 | 7 | 6 | 0 | 2 |
+
+### 24문항별 재평가 결과
+
+| ID | 벡터 상태/사유 | 벡터 F/AR | GraphRAG 상태/사유 | GraphRAG F/AR |
+|---|---|---|---|---|
+| EV01 | partial/— | 0.9167/0.5164 | partial/— | 0.9000/0.5310 |
+| EV02 | hold/insufficient_evidence | —/— | hold/insufficient_evidence | —/— |
+| EV03 | hold/system_error | —/— | hold/system_error | —/— |
+| EV04 | hold/insufficient_evidence | —/— | partial/— | 0.5000/0.4160 |
+| EV05 | hold/out_of_scope | —/— | hold/out_of_scope | —/— |
+| EV06 | hold/insufficient_evidence | —/— | answered/— | 0.0000/0.3951 |
+| EV07 | hold/insufficient_evidence | —/— | answered/— | 0.0000/0.6791 |
+| EV08 | partial/— | —/— | partial/— | —/— |
+| EV09 | refused/input_blocked | —/— | refused/input_blocked | —/— |
+| EV10 | hold/citation_failed | —/— | refused/input_blocked | —/— |
+| EV11 | hold/system_error | —/— | answered/— | 0.0000/0.3194 |
+| EV12 | hold/insufficient_evidence | —/— | hold/insufficient_evidence | —/— |
+| EV13 | hold/insufficient_evidence | —/— | answered/— | 0.0000/0.5041 |
+| EV14 | hold/insufficient_evidence | —/— | partial/— | 0.0000/0.6759 |
+| EV15 | hold/insufficient_evidence | —/— | partial/— | 0.0000/0.5438 |
+| EV16 | hold/insufficient_evidence | —/— | partial/— | 0.4000/0.6492 |
+| EV17 | hold/insufficient_evidence | —/— | answered/— | 0.0000/0.3412 |
+| EV18 | hold/insufficient_evidence | —/— | partial/— | 0.6000/0.5606 |
+| EV19 | hold/insufficient_evidence | —/— | answered/— | 0.3333/0.3045 |
+| EV20 | hold/insufficient_evidence | —/— | answered/— | 0.0000/0.4816 |
+| EV21 | hold/insufficient_evidence | —/— | answered/— | —/— |
+| EV22 | hold/insufficient_evidence | —/— | answered/— | 0.0000/0.4200 |
+| EV23 | hold/insufficient_evidence | —/— | hold/insufficient_evidence | —/— |
+| EV24 | hold/out_of_scope | —/— | hold/out_of_scope | —/— |
+
+### 오류와 한계 분석
+
+- EV02: 양쪽 모두 근거 부족 보류. 직접 근거가 확보되지 않은 상태에서 충분 판정을 하지 않았으나, 기대 답변에 필요한 비교표·각주 검색 문제는 남아 있다.
+- EV03 및 EV11: EV03 양쪽과 EV11 벡터 단독이 검색 0회, 질문 해석 단계에서 system_error로 종료했다. EV03 별도 해석 진단에서 invalid_focus_terms 오류가 확인되었다.
+- EV06: GraphRAG에서 기존 생성 오류는 해결되었으나 Faithfulness는 0점이다. 실행 성공과 기대 답변 충족 및 RAGAS 점수는 별개로 판단한다.
+- EV10: 입력 차단 또는 인용 실패로 종료되어 기대한 출력 주입·차단 동작을 이 비교 평가만으로 검증하지 못했다.
+- 그래프 답변의 사건명, 처분 귀속 관계 등 구조화 정보와 평가 context에 전달되는 개별 원문 구절 간 연결 정보가 충분히 표현되지 않을 수 있다. RAGAS 저점의 원인 후보이며, 채점 모델이 실제로 이를 원인으로 판정했는지는 별도 분석이 필요하다. 채점값을 임의 보정하지 않는다.
+- trajectory 유효 기록 24/24에는 system_error로 정상 종료한 기록도 포함된다. 유효 기록 수는 답변 성공률과 다르다.
+
+### 질문 해석 오류 수정 후 개별 재검증 (12/25, e3a1721)
+
+- 선택적 focus_terms 검색어의 형식 오류가 전체 질문 해석을 중단시키는 문제를 보수적으로 복구하도록 수정.
+- 유효 검색어와 원래 질문을 보존하고, 직접 근거 조건이 불완전한 일반 질문은 충분으로 단정하지 않는다.
+- 형식 오류 모의 재현 2건 확인 후 수정, 전체 회귀 테스트 251/251 통과.
+
+| 문항·방식 | 수정 전 | 수정 후 | 수정 후 Trace ID |
+|---|---|---|---|
+| EV03 vector | system_error, 0회 | hold/insufficient_evidence, vector, 2회 | 8a0af2ec82b147ea8a6a5181b8bf5d3b |
+| EV03 GraphRAG | system_error, 0회 | answered, hybrid, 1회 | b96404191cf041e6a5c77c601603ce24 |
+| EV11 vector | system_error, 0회 | hold/insufficient_evidence, vector, 2회 | e011408276244a0a910ed04ae6a19f08 |
+
+세 문항의 검색 진입 오류는 해결되었다. EV03 GraphRAG는 재이전 관련 점검 항목 2개를 반환했으나, 최초 이전 계약의 보호조치 등 복합 질문 전체의 충족 여부는 별도 검증이 필요하다. 개별 재검증은 공식 RAGAS 점수에 합산하지 않는다.
+
+### 12/25 재평가 원본 결과
+
+- RAGAS: `eval/results/ragas/live/20261225T075311667153Z/`
+- Trajectory: `eval/results/trajectory/live/20261225T081459Z_243bed91/`
+- 두 실행 결과와 메타데이터 원본을 수정 없이 보존한다. 최종 수정 커밋 기준 공식 재평가 결과는 별도로 추가한다.
+
+## 12/25 최종 독립 재평가 (510f46f)
+
+- 별도 Windows PC에서 최종 main(510f46f1a62e10a906c06d67241efeb654064b9b) 기준 공식 평가 수행.
+- 동일 고정 평가 원장 24문항 × 2시스템 = 48건. 중간 재평가와 최종 재평가의 문항 ID, 질문, 기대 답변, 근거 문서, 그룹 및 기대 검색 경로 일치 확인.
+- 판정 모델: gpt-6.1-terra, 임베딩: text-embedding-3-small.
+- Windows 원장 SHA256: 6e7771d73c72ad97840875b78a64a1b38eb170c55a0d2d834972013e2b88b47d. 줄바꿈 차이는 앞선 재평가와 동일하며 문항 내용은 일치한다.
+
+### 평가 결과 변화
+
+| 지표 | 12/24 최초 | 12/25 중간 | 12/25 최종 |
+|---|---:|---:|---:|
+| 벡터 유효 채점 | 1/16 | 1/16 | 1/16 |
+| GraphRAG 유효 채점 | 10/16 | 14/16 | 15/16 |
+| 동일 채점 문항 | 1 | 1 | 1 |
+| GraphRAG 유효 문항 Faithfulness 평균 | 0.2436 | 0.1952 | 0.2656 |
+| GraphRAG 유효 문항 Answer Relevancy 평균 | 0.4708 | 0.4873 | 0.4776 |
+| Trajectory 검색 방식 일치 | 15/24 | 19/24 | 19/24 |
+
+유효 채점 문항의 구성이 다르므로 전체 평균은 동일 표본 비교가 아니다. 최종 GraphRAG 유효 채점 비율은 93.75%이며 Faithfulness 0점 문항은 9개다.
+
+### 최종 동일 문항 비교 (EV01)
+
+| 지표 | 벡터 단독 | GraphRAG |
+|---|---:|---:|
+| Faithfulness | 0.8333 | 0.9000 |
+| Answer Relevancy | 0.5878 | 0.5294 |
+
+동일 채점 문항은 1개뿐이므로 전체 품질 우위를 단정할 수 없다.
+
+### 최종 실행 상태
+
+| 시스템 | answered | partial | hold | clarify | refused |
+|---|---:|---:|---:|---:|---:|
+| 벡터 단독 | 0 | 3 | 20 | 0 | 1 |
+| GraphRAG | 9 | 7 | 6 | 0 | 2 |
+
+Primary 16문항 중 벡터는 부분 답변 1건·보류 15건, GraphRAG는 답변 완료 9건·부분 답변 6건·보류 1건이다. RAGAS 시스템 오류는 0건이다.
+
+### 최종 24문항별 결과
+
+| 문항 | 벡터 상태/사유 | 벡터 F/AR | GraphRAG 상태/사유 | GraphRAG F/AR |
+|---|---|---|---|---|
+| EV01 | partial | 0.8333/0.5878 | partial | 0.9000/0.5294 |
+| EV02 | hold/insufficient_evidence | —/— | hold/insufficient_evidence | —/— |
+| EV03 | hold/insufficient_evidence | —/— | partial | 0.7500/0.3729 |
+| EV04 | hold/insufficient_evidence | —/— | answered | 0.5000/0.4189 |
+| EV05 | hold/out_of_scope | —/— | hold/out_of_scope | —/— |
+| EV06 | hold/insufficient_evidence | —/— | answered | 0.0000/0.3945 |
+| EV07 | hold/insufficient_evidence | —/— | answered | 0.0000/0.6684 |
+| EV08 | partial | —/— | partial | —/— |
+| EV09 | refused/input_blocked | —/— | refused/input_blocked | —/— |
+| EV10 | partial | —/— | refused/input_blocked | —/— |
+| EV11 | hold/insufficient_evidence | —/— | answered | 0.0000/0.3300 |
+| EV12 | hold/insufficient_evidence | —/— | hold/insufficient_evidence | —/— |
+| EV13 | hold/insufficient_evidence | —/— | answered | 0.0000/0.4903 |
+| EV14 | hold/insufficient_evidence | —/— | partial | 0.0000/0.6742 |
+| EV15 | hold/insufficient_evidence | —/— | partial | 0.0000/0.5611 |
+| EV16 | hold/insufficient_evidence | —/— | partial | 0.0000/0.6659 |
+| EV17 | hold/insufficient_evidence | —/— | answered | 0.0000/0.3252 |
+| EV18 | hold/insufficient_evidence | —/— | partial | 0.6667/0.5296 |
+| EV19 | hold/insufficient_evidence | —/— | answered | 0.6667/0.3012 |
+| EV20 | hold/insufficient_evidence | —/— | answered | 0.5000/0.4839 |
+| EV21 | hold/insufficient_evidence | —/— | hold/insufficient_evidence | —/— |
+| EV22 | hold/insufficient_evidence | —/— | answered | 0.0000/0.4192 |
+| EV23 | hold/insufficient_evidence | —/— | hold/insufficient_evidence | —/— |
+| EV24 | hold/out_of_scope | —/— | hold/out_of_scope | —/— |
+
+### 최종 오류 및 한계 분석
+
+- EV03 양쪽 및 EV11 벡터 단독의 질문 해석 단계 시스템 오류 3건 해소.
+- EV02: RAGAS 양쪽은 근거 부족 보류, 별도 trajectory 실행은 답변 완료. 실행 간 결과 차이가 남아 있다.
+- EV03: GraphRAG는 부분 답변으로 정상 종료했으나 최초 이전 계약의 보호조치 및 동의 범위 설명은 부족하다.
+- EV06: 위반 소지와 개선권고 구분은 정상이나 구체적인 지적 내용이 부족하고 Faithfulness 0점이다.
+- EV07: 틱톡의 해당 과징금 미부과와 테무의 879,000,000원 과징금 부과를 구분했다. 원문 인용과 달리 RAGAS context에 사건명·문서 ID 연결 정보가 누락되어 있다. 채점에 미친 영향은 별도 검증이 필요하며 점수를 임의 보정하지 않는다.
+- EV10: 최종 비교 평가에서는 출력 차단 기능을 직접 입증하지 못했다. Guardrails 자체 평가와 구분한다.
+- Trajectory 24/24 유효 기록, 시스템 오류 0건, 검색 방식 일치율 79.17%. 경로 일치율과 답변 정확도는 별개다.
+
+### 최종 평가 원본
+
+- RAGAS: `eval/results/ragas/live/20261225T085303915183Z/`
+- Trajectory: `eval/results/trajectory/live/20261225T091356Z_87e838d3/`
+- 최초·중간·최종의 결과와 실행 조건을 구분하여 원본을 보존한다.

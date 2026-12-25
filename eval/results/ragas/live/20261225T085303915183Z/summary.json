@@ -1,0 +1,35 @@
+{
+  "faithfulness": {
+    "matched": 1,
+    "matched_ids": [
+      "EV01"
+    ],
+    "vector_valid": 1,
+    "vector_mean": 0.8333333333333334,
+    "graphrag_valid": 15,
+    "graphrag_mean": 0.9
+  },
+  "answer_relevancy": {
+    "matched": 1,
+    "matched_ids": [
+      "EV01"
+    ],
+    "vector_valid": 1,
+    "vector_mean": 0.5877783669184621,
+    "graphrag_valid": 15,
+    "graphrag_mean": 0.529367188233221
+  },
+  "status_counts": {
+    "vector": {
+      "partial": 3,
+      "hold": 20,
+      "refused": 1
+    },
+    "graphrag": {
+      "partial": 7,
+      "hold": 6,
+      "answered": 9,
+      "refused": 2
+    }
+  }
+}
