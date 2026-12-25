@@ -63,3 +63,38 @@ class TestScopeVerification(unittest.TestCase):
                           result, 1, plan=plan)
         self.assertEqual(v['status'], 'sufficient')
         self.assertEqual(len(v['allowed_claims']), 2)
+
+class TestDirectEvidenceCoverage(unittest.TestCase):
+    def test_existing_quote_does_not_imply_complete_comparison(self):
+        e = evidence('G1', 'GUIDE_001', 'vector')
+        e['quote'] = 'A 방식의 기본 설정을 확인합니다.'
+        e['end'] = len(e['quote'])
+        plan = {'intent': 'general', 'requested_parts': ['general'],
+                'focus_terms': [['A 방식'], ['B 방식'], ['기본 설정']]}
+        v = verify_claims('A와 B 방식의 기본 설정 비교', [claim('G1:general', 'G1')],
+                          {'template': None, 'rows': [], 'missing': [], 'evidence': [e]},
+                          1, plan=plan)
+        self.assertEqual(v['status'], 'partial')
+        self.assertEqual(v['next_action'], 'research')
+        self.assertIn('requested:direct_evidence_2', v['missing'])
+
+    def test_complete_comparison_terms_in_verified_evidence(self):
+        e = evidence('G1', 'GUIDE_001', 'vector')
+        e['quote'] = 'A 방식은 기본 설정 사용, B 방식은 기본 설정 해제.'
+        e['end'] = len(e['quote'])
+        plan = {'intent': 'general', 'requested_parts': ['general'],
+                'focus_terms': [['A 방식'], ['B 방식'], ['기본 설정']]}
+        v = verify_claims('A와 B 방식의 기본 설정 비교', [claim('G1:general', 'G1')],
+                          {'template': None, 'rows': [], 'missing': [], 'evidence': [e]},
+                          1, plan=plan)
+        self.assertEqual(v['status'], 'sufficient')
+
+    def test_preserves_comparison_subject_in_query(self):
+        import json
+        from src.agent.interpret import interpret
+        raw = dict(intent='general', requested_parts=['general'], doc_id=None,
+                   req=None, issue_id=None, search_query='A 방식 기본 설정', alternate_query=None,
+                   focus_terms=[['A 방식'], ['B 방식'], ['기본 설정']])
+        out = interpret('A 방식과 B 방식의 기본 설정 비교', request=lambda _: json.dumps(raw))
+        self.assertIn('B 방식', out['search_query'])
+        self.assertTrue(out['alternate_query'])

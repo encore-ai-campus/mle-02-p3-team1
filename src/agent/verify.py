@@ -170,6 +170,19 @@ def _coverage_missing(plan, allowed, result):
     return ["requested:" + p for p in sorted(parts - kinds) if p in ("finding", "outcome", "amount", "check", "general")]
 
 
+def _focus_missing(plan, allowed, ev):
+    if not plan or plan.get('intent') not in ('general', 'guide'):
+        return []
+    groups = plan.get('focus_terms') or []
+    if not groups:
+        return []
+    norm = lambda text: re.sub(r'[^\w]', '', (text or '').casefold())
+    quotes = [norm(ev[eid].get('quote')) for claim in allowed
+              for eid in claim.get('evidence_ids', []) if eid in ev]
+    return [f'requested:direct_evidence_{n}' for n, terms in enumerate(groups, 1)
+            if not any(norm(term) in quote for term in terms if norm(term) for quote in quotes)]
+
+
 def verify_claims(question: str, claims: list[Claim], result: Optional[SearchResult],
                   round: int, target_req: Optional[str] = None,
                   plan: Optional[dict] = None) -> VerificationResult:
@@ -221,7 +234,7 @@ def verify_claims(question: str, claims: list[Claim], result: Optional[SearchRes
     related_claims = [clean(c) for c in judged if c["verdict"] == "supported" and c["_related"]]
     main = [c for c in judged if not c["_related"]]
     has_conflict = any(c["verdict"] == "conflict" for c in main)
-    coverage_missing = _coverage_missing(plan, allowed, result)
+    coverage_missing = _coverage_missing(plan, allowed, result) + _focus_missing(plan, allowed, ev)
     missing += coverage_missing
     for item in coverage_missing:
         cid = item + ":check" if item.startswith("CK") else item
