@@ -101,7 +101,18 @@ def _prepare(question: str, claims: list[Claim], evidence: list[Evidence]) -> di
         if qualification not in (None, "위반", "위반 소지"):
             raise GenerationError("bad_qualification")
         if qualification == "위반 소지" and "위반 소지" not in text:
-            raise GenerationError("missing_qualification")
+            # reason.py의 정형 처분·금액 주장은 qualification을 별도 필드로
+            # 전달한다. 기존 그래프 표시 함수가 동일 결정문 근거로 정상
+            # 변환하고 소지를 보존하는 경우에만 이 계약을 허용한다.
+            measure, finding = claim.get("measure_id"), claim.get("finding_id")
+            if not (isinstance(measure, str) and measure
+                    and isinstance(finding, str) and finding):
+                raise GenerationError("missing_qualification")
+            _, part = _graph_text(claim, text, [available[eid] for eid in ids])
+            if (part is None or part[2] != ("measure", measure)
+                    or not finding.startswith(part[0] + "_")
+                    or "위반 소지" not in part[3]):
+                raise GenerationError("missing_qualification")
         allowed[cid] = text
     if not allowed:
         raise GenerationError("no_supported_claims")

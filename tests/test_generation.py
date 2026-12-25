@@ -61,6 +61,81 @@ class GenerationTests(unittest.TestCase):
             request.assert_not_called()
             self.assertEqual(answer.get_generation_attempts(), 0)
 
+    def _qualified_measure_fixture(self):
+        # 실제 사건을 재정의하지 않는 합성 입력. 상위 reason.py의 정형 주장 형태.
+        claim = {
+            "claim_id": "DEC_901_M1:outcome",
+            "text": "DEC_901 DEC_901_M1: 개선권고 비금전 처분 (비금전)",
+            "finding_id": "DEC_901_F1", "measure_id": "DEC_901_M1",
+            "qualification": "위반 소지", "verdict": "supported", "evidence_ids": ["S1"],
+        }
+        evidence = [{"evidence_id": "S1", "doc_id": "DEC_901", "retriever": "graph",
+                     "quote": "합성 시험 근거: 개선권고"}]
+        return claim, evidence
+
+    def test_qualified_graph_measure_preserves_qualification_and_citation(self):
+        from src.agent.cite_check import check_citations
+        for suffix, text, expected in (
+            ("outcome", "개선권고 비금전 처분 (비금전)", "개선권고 처분이 내려졌습니다"),
+            ("amount", "과징금 12,345원", "12,345원"),
+        ):
+            with self.subTest(suffix=suffix):
+                claim, evidence = self._qualified_measure_fixture()
+                claim.update(claim_id=f"DEC_901_M1:{suffix}", text=f"DEC_901 DEC_901_M1: {text}")
+                evidence[0]["quote"] = f"합성 시험 근거: {text}"
+                claims = [claim]
+                snapshot = deepcopy((claims, evidence))
+
+                def copy_prompt(messages):
+                    rows = json.loads(messages[1]["content"])["claims"]
+                    self.assertIn("위반 소지", rows[0]["text"])
+                    return json.dumps({"sentences": [{"text": row["text"],
+                                                       "claim_ids": [row["claim_id"]]} for row in rows]})
+
+                with patch.object(answer, "_request", side_effect=copy_prompt) as request:
+                    draft = generate_answer(self.question, claims, evidence)
+                request.assert_called_once()
+                self.assertEqual(draft["sentences"][0]["claim_ids"], [claim["claim_id"]])
+                self.assertIn(expected, draft["sentences"][0]["text"])
+                self.assertIn("위반 소지", draft["sentences"][0]["text"])
+                self.assertTrue(check_citations(draft, claims, evidence)["passed"])
+                self.assertEqual((claims, evidence), snapshot)
+
+    def test_missing_qualification_still_rejected_for_invalid_measure_or_finding(self):
+        for claim_update, evidence_update in (
+            ({}, {"retriever": "vector"}),
+            ({}, {"doc_id": "DEC_902"}),
+            ({"claim_id": "DEC_901_M1:general"}, {}),
+            ({"finding_id": "DEC_902_F1"}, {}),
+            ({"finding_id": None}, {}),
+            ({"text": "DEC_901 DEC_901_M1: 구조가 불명확한 주장"}, {}),
+            ({"claim_id": "DEC_901_F1:finding",
+              "text": "DEC_901 DEC_901_F1: R11 위반", "measure_id": None}, {}),
+        ):
+            with self.subTest(claim_update=claim_update, evidence_update=evidence_update):
+                claim, evidence = self._qualified_measure_fixture()
+                claim.update(claim_update)
+                evidence[0].update(evidence_update)
+                with patch.object(answer, "_request") as request:
+                    with self.assertRaisesRegex(GenerationError, "missing_qualification"):
+                        generate_answer(self.question, [claim], evidence)
+                    request.assert_not_called()
+                    self.assertEqual(answer.get_generation_attempts(), 0)
+
+    def test_qualified_graph_measure_rejects_model_dropping_qualification(self):
+        claim, evidence = self._qualified_measure_fixture()
+
+        def drop_qualification(messages):
+            row = json.loads(messages[1]["content"])["claims"][0]
+            text = row["text"].replace(" (위반 소지로 판단된 사안)", "")
+            self.assertNotIn("위반 소지", text)
+            return json.dumps({"sentences": [{"text": text, "claim_ids": [row["claim_id"]]}]})
+
+        with patch.object(answer, "_request", side_effect=drop_qualification) as request:
+            with self.assertRaisesRegex(GenerationError, "^generation_failed$"):
+                generate_answer(self.question, [claim], evidence)
+            self.assertEqual(request.call_count, 2)
+
     def test_rejects_bad_drafts_after_at_most_two_attempts(self):
         first, second = self.draft["sentences"]
         malformed = ["not json", "[]", json.dumps({"sentences": []}),
