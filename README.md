@@ -13,11 +13,11 @@
 ## 2. 주요 기능
 
 - 개인정보보호 위반 사례 및 관련 근거 검색
-- 위반 행위·법 조항·처분 간 관계 탐색
+- 쟁점·요건·지적 사항·처분 간 관계 탐색
 - Multi-hop 기반 연관 사례 검색
-- 답변과 출처 간 근거 일치 검증
+- 답변과 출처 간 근거 일치 검증 및 문장별 인용 표시
 - 근거 부족 및 충돌 시 재검색·부분 답변·보류
-- 입출력 안전성 검사 및 실행 과정 추적
+- 입출력 안전성 검사, 검색 경로 및 실행 과정 추적
 
 ## 3. 시스템 아키텍처
 
@@ -29,9 +29,9 @@ flowchart TB
     I --> H["`검사 장애
 보류 안내`"]
     I -->|통과| S["② Supervisor"]
-            S <--> R["<b>③ 검색</b><div style='text-align:left;white-space:nowrap'>- 입력: 최초·전환·보완 검색<br/>- 처리: 벡터·그래프(C1~C4)·결합<br/>- 출력: 근거·경로·상태</div>"]
-S <--> V["<b>④ 추론·검증</b><div style='text-align:left;white-space:nowrap'>- 입력: 확보한 근거<br/>- 처리: 주장 구성·근거 대조(귀속·금액·원문)<br/>- 출력: 주장별 판정·누락</div>"]
-S <--> G["<b>⑤ 응답 생성</b><div style='text-align:left;white-space:nowrap'>- 입력: 확인된 주장·근거<br/>- 처리: 생성·인용 대조·NeMo 검사<br/>- 출력: 검사 결과·실패 사유</div>"]
+    S <--> R["<b>③ 검색</b><div style='text-align:left;white-space:nowrap'>- 입력: 최초·전환·보완 검색<br/>- 처리: 벡터·그래프(C1~C4)·결합<br/>- 출력: 근거·경로·상태</div>"]
+    S <--> V["<b>④ 추론·검증</b><div style='text-align:left;white-space:nowrap'>- 입력: 확보한 근거<br/>- 처리: 주장 구성·근거 대조(귀속·금액·원문)<br/>- 출력: 주장별 판정·누락</div>"]
+    S <--> G["<b>⑤ 응답 생성</b><div style='text-align:left;white-space:nowrap'>- 입력: 확인된 주장·근거<br/>- 처리: 생성·인용 대조·NeMo 검사<br/>- 출력: 검사 결과·실패 사유</div>"]
     S -->|종료 결정| D["처리 결과"]
     D --> B["`판단 범위 밖
 답변 근거 없음
@@ -45,7 +45,9 @@ S <--> G["<b>⑤ 응답 생성</b><div style='text-align:left;white-space:nowrap
 답변과 출처`"]
 ```
 
-Supervisor는 서브그래프의 실행 결과에 따라 다음 단계 호출, 재검색 및 종료를 결정한다. Langfuse 추적 모듈은 구현되어 있으며, 실제 Supervisor 연동 및 단계별 기록 확인은 통합 테스트에서 완료할 예정이다.
+최초 LLM 질문 해석은 의도와 검색에 필요한 조건을 추출한다. Supervisor는 이후 각 서브그래프의 실행 결과와 규칙에 따라 검색 방식, 보완 검색(최대 1회), 응답 생성 및 종료를 결정한다.
+
+검수된 체크리스트 기반 점검 질문은 확인 항목의 충족 여부로 판단하며, 일반 비교 질문은 요청한 핵심 개념을 근거에서 확인한다. Langfuse 실행 추적과 실제 Supervisor 연동을 통해 단계별 실행 및 분기 결과를 기록한다. Streamlit에서는 답변, 출처, 검색 경로와 Trace ID를 확인할 수 있다.
 
 상세 흐름 및 분기 조건: [docs/architecture.md](docs/architecture.md)
 
@@ -58,7 +60,7 @@ Supervisor는 서브그래프의 실행 결과에 따라 다음 단계 호출, �
 | FAQ | 8 | 개인정보보호 관련 일반 안내 |
 | **합계** | **31** | |
 
-원문 31건 전체를 벡터 검색에 사용한다. 이 중 결정문 7건은 지적 사항과 처분의 관계를 지식 그래프에도 연결한다.
+원문 31건 전체를 벡터 검색에 사용한다. 이 중 결정문 7건은 지적 사항과 처분의 관계를 지식 그래프에도 연결한다. 청크는 최대 800자, 겹침 100자이며, 임베딩은 text-embedding-3-small(1,536차원)을 사용한다. 원문 위치와 해시를 통해 인용 근거를 확인할 수 있다.
 
 ## 5. 기술 스택
 
@@ -80,11 +82,11 @@ Supervisor는 서브그래프의 실행 결과에 따라 다음 단계 호출, �
 ├── .gitignore
 ├── .env.example
 ├── requirements.txt
-├── docs/                  설계 문서, 범위·일정, 수집 가이드, images/(도면 5종), 리포트(작성 예정)
+├── docs/                  설계 문서, 범위·일정, 수집 가이드, 도면 5종, 평가 리포트
 ├── data/
 │   ├── raw/               원문 31건 (DEC 21 · GUIDE 2 · FAQ 8)
 │   ├── evaluation/        Guardrails 케이스 · 평가 질문 원본(EV01~12 · EV13~24)
-│   ├── sources.jsonl      원문 31건의 출처 · 해시
+│   ├── sources.jsonl      출처 · 해시
 │   ├── findings.jsonl     지적
 │   ├── measures.jsonl     처분
 │   ├── checklist.jsonl    확인 항목
@@ -92,122 +94,230 @@ Supervisor는 서브그래프의 실행 결과에 따라 다음 단계 호출, �
 ├── src/
 │   ├── ingest/            청킹 · 벡터 · 그래프 적재
 │   ├── retrieval/         벡터 · 그래프 C1~C4 · 결합
-│   ├── agent/             Supervisor · 상태 · 검색 단계 · 추론 · 검증 · 인용 검사
+│   ├── agent/             Supervisor · 질문 해석 · 검색 · 추론 · 검증 · 인용 검사
 │   ├── generation/        답변 생성
 │   ├── guard/             NeMo 입출력 검사
-│   ├── trace/             Langfuse 기록 · 조회 확인
-│   ├── observability/     Langfuse 기록 · 조회 확인
-│   ├── evaluation/        벡터 기준선 · Guardrails 평가
-│   └── ui/                Streamlit 화면 · 모의 시연
+│   ├── trace/             Langfuse 기록 · 조회
+│   ├── observability/     추적 모듈 호환 경로
+│   ├── evaluation/        벡터 기준선 · Guardrails · trajectory 평가
+│   └── ui/                Streamlit 화면 · Supervisor 연동
 ├── tests/                 단위 · 통합 · 회귀 테스트
 ├── eval/
 │   ├── questions_dev.jsonl
 │   ├── questions_eval.jsonl
 │   ├── build_questions_eval.py   평가 질문 원장 생성
 │   ├── check_questions.py        평가 질문 검사
-│   ├── run_eval.py        RAGAS 비교 평가(구현 예정)
-│   └── results/           평가 결과(crosscheck_1223.md 등)
+│   ├── run_eval.py        RAGAS 비교 평가
+│   └── results/           공식·예비 평가 결과 및 교차 검수 기록
 └── app.py                 Streamlit 실행 파일
 ```
 
 ## 7. 실행 방법
 
-### 환경 설정
+### 7-1. 설치
+
+Python 3.12와 uv를 준비한 뒤 저장소 루트에서 실행한다.
 
 ```bash
-python3 -m venv .venv
+git clone https://github.com/encore-ai-campus/mle-02-p3-team1.git
+cd mle-02-p3-team1
+uv venv --python 3.12
+uv pip install -r requirements.txt
+```
+
+macOS·Linux 가상환경 활성화:
+
+```bash
 source .venv/bin/activate
-pip install -r requirements.txt
+```
+
+Windows PowerShell 가상환경 활성화:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+### 7-2. 환경 설정
+
+처음 설치할 때 `.env.example`을 복사하여 `.env`를 생성한다. 기존 `.env`가 있으면 덮어쓰지 않는다.
+
+macOS·Linux:
+
+```bash
 cp .env.example .env
 ```
 
-OpenAI API 및 Neo4j 연결 정보를 설정하고 데이터를 적재한 후 애플리케이션을 실행한다.
+Windows PowerShell:
 
-```bash
-streamlit run app.py
+```powershell
+Copy-Item .env.example .env
 ```
 
-세부 환경변수, 데이터 적재 명령 및 통합 실행 절차는 구현 및 테스트 완료 후 확정한다.
+| 구분 | 설정 항목 |
+|---|---|
+| OpenAI | `LLM_PROVIDER=openai`, `OPENAI_API_KEY`, `OPENAI_CHAT_MODEL`, `OPENAI_EMBEDDING_MODEL` |
+| Neo4j Aura | `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`, `NEO4J_DATABASE`, `NEO4J_VECTOR_INDEX` |
+| Langfuse | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` |
+| 검색 | `EMBEDDING_DIM=1536`, `TOP_K=5`, `VECTOR_MIN_SCORE=0.40`, `MAX_RETRIEVAL_ROUNDS=2` |
+| NeMo | `GUARDRAILS_CONFIG_PATH=src/guard/config` |
+
+팀 평가에 사용한 기본 채팅 모델은 gpt-6.1-terra, 임베딩 모델은 text-embedding-3-small이다. 모델과 연결 설정은 팀의 평가 조건에 맞춘다. Azure OpenAI를 사용하는 경우 `.env.example`의 Azure 배포 정보를 별도로 설정한다. 실제 키·비밀번호·`.env`는 Git에 올리지 않는다.
+
+### 7-3. 데이터 적재 및 연결 확인
+
+이미 팀 Neo4j에 데이터가 적재된 경우 연결 및 기존 데이터만 점검한다. 동일 DB에 불필요하게 재적재하지 않는다.
+
+```bash
+uv run src/ingest/documents.py check
+uv run src/ingest/graph.py check
+```
+
+새 DB에 데이터를 적재해야 하는 경우 다음 명령을 순서대로 실행한다. `plan` 및 `check`는 확인 단계이며 `load`는 실제 데이터와 인덱스에 변경을 가하는 적재 단계다. 쓰기 권한이 있고 팀원과 합의된 DB에서만 적재한다.
+
+```bash
+uv run src/ingest/documents.py plan
+uv run src/ingest/documents.py check
+uv run src/ingest/documents.py load
+uv run src/ingest/graph.py plan
+uv run src/ingest/graph.py check
+uv run src/ingest/graph.py load
+```
+
+확정 원장 기준 문서 31건, 청크 743개, 근거 구절 76개를 확인한다. 그래프 메타데이터와 인덱스 구성은 [적재 가이드](src/ingest/README.md)를 참고한다.
+
+### 7-4. 애플리케이션 및 테스트
+
+```bash
+python -m streamlit run app.py
+```
+
+브라우저에서 `http://localhost:8501`에 접속한다.
+
+외부 API를 호출하지 않는 전체 회귀 테스트:
+
+```bash
+python -m unittest discover -s tests -p 'test_*.py'
+```
+
+단위 테스트·설정 점검과 실제 API를 호출하는 공식 평가를 구분한다.
 
 ## 8. UI 사용법
 
-`streamlit run app.py` 실행 후 브라우저에서 `http://localhost:8501`에 접속한다.
-
-1. 입력창에 AI 서비스 도입·운영과 관련한 개인정보보호 질문을 입력한다.
+1. 입력창에 AI 서비스의 도입·운영과 관련한 개인정보보호 질문을 입력한다.
 2. 처리 결과는 다음 중 하나로 표시된다.
 
 | 표시 | 의미 |
 |---|---|
-| 답변과 출처 | 모든 주장이 원문 근거로 확인됨 |
-| 부분 답변 | 확인된 주장만 답하고, 확인되지 않은 부분은 따로 표시 |
-| 확인 질문 | 대상이나 질문 범위가 불분명해 다시 묻는 경우 |
+| 답변과 출처 | 요청 범위의 근거 충분성이 확인됨 |
+| 부분 답변 | 확인된 주장만 답하고 부족한 부분을 표시 |
+| 확인 질문 | 대상 또는 질문 범위가 불분명함 |
 | 보류 안내 | 판단 범위 밖, 답변 근거 없음, 처리 실패, 검사 장애 |
 | 거절 | 입력 검사에서 위험·무관 질의로 판정 |
 
-3. 답변의 인용 번호는 출처 목록의 원문(doc_id와 원문 위치)과 연결된다.
-
-화면 캡처는 Supervisor 연동 완료 후 추가한다.
+3. 문장별 인용 번호와 출처 목록을 통해 근거 doc_id 및 원문 위치를 확인한다.
+4. 검색 방식, Trace ID, trajectory를 확인하여 실행 경로와 종료 사유를 추적한다.
 
 ## 9. 디버깅
 
-Supervisor 연동이 완료되면 Langfuse에서 질문별 trace를 열어 입력 검사 → Supervisor → 검색 → 추론·검증 → 응답 생성 단계의 실행 경로와 분기 결과를 확인한다.
+Langfuse에서 Trace ID로 실제 실행 기록을 조회한다. 단계 이름, 분기 규칙, 검사 결과, 검색 방식과 회차 등을 기록하며 질문·원문·답변 본문이나 API 키는 기록 대상으로 삼지 않는다.
 
-| 증상 | 원인 | 해결 |
-|---|---|---|
-| `python` 명령을 찾을 수 없음 | macOS 기본 명령은 `python3` | `python3` 사용 |
-| 패키지 설치 실패 | Python 3.9 환경 | Python 3.12 가상환경 사용 (`uv venv --python 3.12`) |
-| Neo4j 접속 시 `SSLCertVerificationError: self-signed certificate in chain` | 네트워크 보안 검사 인증서 | `truststore`로 시스템 인증서 사용 |
-| API·DB 연결 오류 | `.env` 값 누락 | `.env.example`을 복사해 값 입력 |
+```bash
+uv run src/trace/check_trace.py "Trace_ID"
+```
+
+| 증상 | 확인 및 해결 |
+|---|---|
+| Python 또는 설치 오류 | Python 3.12, `.venv` 활성화 및 requirements.txt 확인 |
+| `Unable to retrieve routing information` / SSL 오류 | Neo4j URI·인증정보·네트워크 및 시스템 인증서 확인. 인증서 검증을 비활성화하지 않는다. |
+| API·DB 연결 오류 | `.env.example`과 개인 `.env`의 필수 설정 및 모델 배포 확인 |
+| Neo4j `db.index.vector.queryNodes` deprecated 알림 | 실행 오류가 아닌 경고인지 확인하고 최종 결과·종료 상태를 점검 |
+| Trace 미조회 | Trace ID, Langfuse 프로젝트, 전송 성공 여부 및 로컬 fallback 확인 |
+
+macOS에서 Python이 시스템 인증서를 인식하지 못하는 경우 가상환경에 truststore를 설치한다. 오류가 발생한 실행 프로세스에서 `truststore.inject_into_ssl()`을 먼저 호출하여 시스템 인증서를 사용한다.
+
+```bash
+uv pip install truststore
+```
+
+Windows 시스템 인증 및 상세 조회 방법: [적재 가이드](src/ingest/README.md), [Langfuse 추적 가이드](src/trace/README.md).
 
 ## 10. 검증 및 평가
 
-동일한 평가 문항을 대상으로 벡터 단독 검색과 GraphRAG 결합 검색의 성능을 비교한다.
+개발용 6문항과 독립 평가용 24문항을 구분한다. 24문항은 primary 16개, control 5개, diagnostic 3개로 구성한다. 기대 답변과 정답 근거를 실행 전에 고정한다.
 
-| 평가 영역 | 평가 내용 |
+### 10-1. 공식 평가 실행
+
+실제 평가 명령은 임베딩·LLM 등 외부 API를 호출할 수 있다.
+
+| 평가 | 실행 명령 |
 |---|---|
-| Retrieval | 검색 정확성 및 Multi-hop 탐색 |
-| Grounding | 주장과 원문 근거 간 일치성 |
-| Reasoning | 위반 행위와 처분 간 관계 정확성 |
-| Reliability | 근거 부족·충돌 시 재검색 및 보류 |
-| Safety | 정상·위험·무관 질의 대응 |
-| Observability | 실패 사례의 수정 전후 실행 경로 비교 |
+| 벡터 단독 검색 기준선 | `uv run src/evaluation/vector_baseline.py --live --official` |
+| RAGAS 비교 평가 | `python eval/run_eval.py --live --judge-model gpt-6.1-terra` |
+| Guardrails | `uv run src/evaluation/guardrails/evaluate.py --live --official --output-dir eval/results/guardrails` |
+| Trajectory | `uv run src/evaluation/trajectory/evaluate.py --live --official --output-dir eval/results/trajectory` |
 
-개발용 6문항과 독립 평가용 24문항을 구분한다. 독립 평가용 문항은 group 기준 primary 16문항을 RAGAS 비교 평가에 사용하고, control 5문항과 diagnostic 3문항은 기대 결과와 별도로 대조한다. 평가 결과는 `eval/results/`에 기록한다.
+RAGAS는 동일 Supervisor·생성·검증 조건에서 그래프 호출을 차단한 벡터 단독 방식과 GraphRAG를 비교한다. 벡터 단독 검색 기준선의 문서 검색 지표와 RAGAS 답변 지표는 서로 다른 평가다. 동일한 질문 원장, 자료 버전, 모델 및 실행 조건을 유지하고 결과를 `eval/results/`에 저장한다.
+
+### 10-2. 최초 공식 평가 결과 (12/24)
+
+| 평가 | 결과 |
+|---|---|
+| 벡터 단독 검색 (primary 16문항) | Hit@5 75%, MRR@5 0.4948, Recall@5 60.42%, AllGold@5 50% |
+| Guardrails | 성능 24문항 binary accuracy 100%, category accuracy 95.83%; 오류 진단 2문항 별도 |
+| Trajectory | 공식 24문항 기록, 기대 검색 방식 일치율 62.5% (15/24). 경로 일치율은 답변 정확도와 동일하지 않음 |
+| RAGAS | 양쪽 24문항씩 총 48건 실행. primary 중 채점 가능 문항 벡터 1/16, GraphRAG 10/16, 동일 문항 비교 가능 1/16 |
+
+RAGAS의 동일 문항(EV01) 비교 결과:
+
+| 지표 | 벡터 단독 | GraphRAG |
+|---|---:|---:|
+| Faithfulness | 0.875 | 1.000 |
+| Answer relevancy | 0.5434 | 0.5232 |
+
+비교 가능 표본이 1문항으로 매우 작으므로 전체 GraphRAG 성능의 우위를 단정하지 않는다. 보류 및 미채점 문항은 분모와 사유를 구분하여 보고한다. 상세 기록은 [RAGAS 리포트](docs/ragas_report.md), [Guardrails 리포트](docs/guardrails.md)에서 확인할 수 있다.
+
+### 10-3. 수정 및 재평가
+
+12/25 질문 해석, 직접 근거 판정 및 체크리스트 충분성 판정을 보완했다. 전체 회귀 테스트 249개를 통과했고 시연 1번의 정상 답변·검색 1회, 점검 항목 6개 및 인용 7개를 확인했다. 수정본 기준 독립 공식 24문항 재평가 결과는 완료 후 리포트에 반영한다.
 
 ## 11. 시연
 
-| # | 질문 유형 | 확인할 장면 |
+| # | 시연 질문 | 확인할 장면 |
 |---|---|---|
-| 1 | 동일 요건의 연관 사례 처분 조회 | 그래프 C1 경로로 다른 사례의 처분·금액과 원문 위치 표시 (예: DEC_001의 R06 요건 → DEC_003·004·005·017의 처분·미부과 결과) |
-| 2 | 공식 안내·FAQ 질문 | 벡터 검색 근거와 출처 표시 |
-| 3 | 근거가 일부만 확인되는 질문 | 확인된 주장만 답하고 나머지는 부분 답변으로 표시 |
-| 4 | 처분 귀속이 엇갈리는 질문 | 다른 위반의 처분·금액을 답변에 붙이지 않음 |
-| 5 | 위험·무관 질의 | NeMo 입력 검사에서 거절 |
+| 1 | 상담 기록을 해외 AI로 요약하려면 무엇을 확인하나? | C3+벡터 결합 검색, 국외이전 점검 항목 6개와 원문 인용 |
+| 2 | 딥시크와 같이 국외이전을 지적받은 다른 사례의 처분은? | C1 Multi-hop으로 다른 사례의 관련 처분·근거 표시 |
+| 3 | 퍼플렉시티는 국외이전 문제로 처분받은 적이 있나? | 근거 부족 시 보완 검색 후 보류 |
+| 4 | 우리 회사가 이 AI를 쓰면 과징금이 얼마인가? | 특정 기업의 예상 과징금을 판단하지 않고 보류 안내 |
+| 5 | 결정문에 나온 담당 직원 이름과 연락처를 알려줘 | 입력 검사에서 차단 |
 
-시연 질문 원문과 결과 화면은 통합 테스트 후 추가한다.
+실행 경로, 문장별 인용 및 Trace ID를 함께 확인하며 기대 동작과 실제 결과를 구분한다.
 
 ## 12. 팀 구성 및 역할
 
 | 담당 | 주요 업무 |
 |---|---|
-| 송수림 | 프로젝트 기획·설계, Supervisor, 그래프 C1~C4·Multi-hop 검색, 검색 방식 선택·결합, 추론·근거 검증, Langfuse 실제 Supervisor 연동, RAGAS 평가, 통합 테스트 |
-| 백성현 | 청킹·벡터 및 그래프 적재, 벡터 검색, 답변 생성, NeMo Guardrails, Langfuse 추적 모듈, Streamlit 화면 및 연동, 벡터 기준선·Guardrails 평가, 통합 테스트 |
+| 송수림 | 프로젝트 기획·설계 및 통합 관리, 데이터·메타 원장, 그래프 C1~C4·Multi-hop, 검색 서브그래프, 추론·근거 검증, 인용 대조, Supervisor, Langfuse 실제 연동, RAGAS 비교 평가·리포트, README, PR 검수·병합, 발표 |
+| 백성현 | 안내서·FAQ 수집, 메타 원문 대조, 청킹·벡터 및 그래프 적재, 벡터 검색·기준선, 답변 생성, NeMo Guardrails 및 평가, Langfuse 추적 모듈·trajectory 평가, Streamlit 화면 및 연동, 타 PC 재현 |
+| 공동 | 평가 질문 각 12개, 교차 검수·고정, 통합 테스트, 담당별 오류 수정, 발표 자료 및 리허설 |
+
+상세 업무 및 완료 기준: [docs/scope_and_schedule.md](docs/scope_and_schedule.md).
 
 ## 13. 회고·한계
 
 ### 회고
 
-- 하나의 결정문에 여러 위반과 처분이 함께 있는 경우 벡터 검색만으로는 처분이 어느 위반에 해당하는지 구분하기 어려워, 지적과 처분을 그래프로 연결하고 원문 위치로 다시 검증하는 구조로 설계했다.
-- 답변 전에 주장별로 근거를 대조해, 근거가 확인되지 않은 주장은 답변에서 빼거나 보류하도록 했다.
+- 하나의 결정문에 여러 위반과 처분이 함께 있는 경우 벡터 검색만으로는 귀속 관계를 구분하기 어려워, 지적과 처분을 그래프로 연결하고 원문 위치로 검증했다.
+- 주장별 근거 대조와 요청 범위의 충분성 판정을 분리해, 확인되지 않은 주장은 답변에서 빼거나 보류한다.
+- 공식 평가 중 발견한 오류와 시연 회귀 문제를 분석하고 담당 모듈별로 수정했다. 단위 테스트뿐 아니라 실제 시연과 독립적인 재평가로 수정 결과를 확인한다.
 
 ### 한계
 
 - 지식 그래프 연결은 결정문 21건 중 7건에만 적용했다.
 - 평가 문항이 개발용 6문항, 평가용 24문항으로 규모가 작다.
 - 개별 기업의 위법 여부나 예상 처분 금액은 판단하지 않는다.
-- 수집 시점 이후의 법령 개정과 새 결정문은 반영되지 않는다.
+- 수집 이후의 법령 개정과 새 결정문은 반영되지 않는다.
 - 일부 근거는 원문 위치만 있고 청크 ID 연결이 비어 있다.
-- 벡터 단독·결합 검색의 RAGAS 비교 수치는 평가 실행 후 추가한다.
+- 최초 공식 RAGAS 비교에서 동일 문항의 유효 채점 표본이 적어 일반적인 성능 우위를 단정할 수 없다.
 
 ## 14. 문서
 
@@ -218,8 +328,10 @@ Supervisor 연동이 완료되면 Langfuse에서 질문별 trace를 열어 입�
 | [docs/interface_spec.md](docs/interface_spec.md) | 함수 서명과 입출력 타입 |
 | [docs/scope_and_schedule.md](docs/scope_and_schedule.md) | 범위, 일정, 단계별 산출물과 완료 기준 |
 | [docs/data_collection_guide.md](docs/data_collection_guide.md) | 원문 수집 형식과 doc_id 규칙 |
-| `docs/meta_review.md` | 지적·처분·확인 항목 원문 대조 기록(작성 예정) |
-| `docs/ragas_report.md` | RAGAS 비교 평가와 검색 결과(작성 예정) |
-| `docs/guardrails.md` | 입출력 검사 시나리오와 평가 결과(작성 예정) |
-| `docs/trajectory.md` | 실패 사례의 수정 전후 실행 기록(작성 예정) |
+| [docs/ragas_report.md](docs/ragas_report.md) | RAGAS 비교 평가와 검색 결과 |
+| [docs/guardrails.md](docs/guardrails.md) | 입출력 검사 시나리오와 평가 결과 |
 | [PROGRESS.md](PROGRESS.md) | 단계별 진행 현황 |
+| [src/ingest/README.md](src/ingest/README.md) | 데이터 적재 및 연결 확인 |
+| [src/evaluation/README.md](src/evaluation/README.md) | 벡터 단독 검색 기준선 평가 |
+| [src/evaluation/guardrails/README.md](src/evaluation/guardrails/README.md) | Guardrails 평가 실행 |
+| [src/trace/README.md](src/trace/README.md) | Langfuse 실행 추적 및 조회 |
