@@ -126,6 +126,26 @@ def _focus_groups(question, value):
     return groups
 
 
+def _recover_focus_groups(question, value):
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list):
+        return []
+    groups = []
+    for group in value:
+        group = [group] if isinstance(group, str) else group
+        if not isinstance(group, list):
+            continue
+        terms = [x.strip() for x in group if isinstance(x, str)
+                 and 1 <= len(x.strip()) <= 60 and _term_norm(x)]
+        anchors = [x for x in terms if _term_norm(x) in _term_norm(question)]
+        if anchors:
+            groups.append(list(dict.fromkeys(anchors + terms))[:5])
+        if len(groups) == 6:
+            break
+    return _focus_groups(question, groups)
+
+
 def _preserve_focus(query, question, groups):
     for terms in groups:
         if not any(_term_norm(term) in _term_norm(query) for term in terms):
@@ -165,9 +185,18 @@ def interpret(question, request=None):
     if alt is not None and not isinstance(alt, str):
         raise ValueError('invalid_alternate_query')
     if 'focus_terms' in value:
-        groups = _focus_groups(question, value['focus_terms'])
-        value['focus_terms'] = groups if value['intent'] in ('general', 'guide') else []
-        groups = value['focus_terms']
+        groups = []
+        if value['intent'] in ('general', 'guide'):
+            try:
+                groups = _focus_groups(question, value['focus_terms'])
+            except ValueError:
+                groups = _recover_focus_groups(question, value['focus_terms'])
+                value['focus_terms_unverified'] = True
+                original_rewrite = query
+                query = question
+                if not alt and _norm(original_rewrite) != _norm(question):
+                    alt = original_rewrite
+        value['focus_terms'] = groups
         query = _preserve_focus(query, question, groups)
         if alt:
             alt = _preserve_focus(alt, question, groups)

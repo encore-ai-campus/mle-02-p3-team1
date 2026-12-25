@@ -128,3 +128,41 @@ class TestChecklistFocusCoverage(unittest.TestCase):
         self.assertEqual(v['status'], 'partial')
         self.assertEqual(v['next_action'], 'research')
         self.assertIn('CK06_02', v['missing'])
+
+
+class TestMalformedFocusTerms(unittest.TestCase):
+    def plan(self, question, intent, parts, issue, req, focus):
+        import json
+        from src.agent.interpret import interpret
+        from src.agent.graph import make_plan
+        raw = dict(intent=intent, requested_parts=parts, doc_id=None,
+                   req=req, issue_id=issue, search_query='검색어',
+                   alternate_query=None, focus_terms=focus)
+        try:
+            return make_plan({'question': question}, lambda q: interpret(q, lambda _: json.dumps(raw)))
+        except ValueError as exc:
+            self.fail(str(exc))
+
+    def test_malformed_focus_does_not_block_checklist_search(self):
+        q = '해외 업체와 재이전 계약 시 확인할 사항'
+        p = self.plan(q, 'guide', ['check'], 'ISS_TRANSFER', 'R06', ['해외 업체', '재이전 계약'])
+        self.assertIn(q, p['search_query'])
+        self.assertEqual(p['intent'], 'guide')
+        result = {'template': 'C3', 'missing': [], 'rows': [
+            {'issue': 'ISS_TRANSFER', 'req': 'R06', 'chk': cid}
+            for cid in ('CK06_01', 'CK06_02')],
+            'evidence': [evidence('S1', 'GUIDE_001', 'graph'),
+                         evidence('S2', 'GUIDE_004', 'graph')]}
+        v = verify_claims(q, [claim('CK06_01:check', 'S1'), claim('CK06_02:check', 'S2')], result, 1, plan=p)
+        self.assertEqual(v['status'], 'sufficient')
+
+    def test_malformed_general_focus_does_not_claim_full_coverage(self):
+        q = 'A 방식과 B 방식의 차이'
+        p = self.plan(q, 'general', ['general'], None, None, {'wrong': 'shape'})
+        self.assertIn(q, p['search_query'])
+        self.assertTrue(p['focus_terms_unverified'])
+        e = evidence('G1', 'GUIDE_001', 'vector')
+        v = verify_claims(q, [claim('G1:general', 'G1')],
+                          {'template': None, 'rows': [], 'missing': [], 'evidence': [e]}, 1, plan=p)
+        self.assertEqual(v['status'], 'partial')
+        self.assertIn('requested:focus_terms_unverified', v['missing'])

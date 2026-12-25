@@ -177,13 +177,14 @@ def _focus_missing(plan, allowed, ev):
     if (plan.get('intent') == 'guide' and plan.get('issue_id') in ISSUE_REQS
             and set(plan.get('requested_parts') or ['check']) == {'check'}):
         return []
+    missing = ['requested:focus_terms_unverified'] if plan.get('focus_terms_unverified') else []
     groups = plan.get('focus_terms') or []
     if not groups:
-        return []
+        return missing
     norm = lambda text: re.sub(r'[^\w]', '', (text or '').casefold())
     quotes = [norm(ev[eid].get('quote')) for claim in allowed
               for eid in claim.get('evidence_ids', []) if eid in ev]
-    return [f'requested:direct_evidence_{n}' for n, terms in enumerate(groups, 1)
+    return missing + [f'requested:direct_evidence_{n}' for n, terms in enumerate(groups, 1)
             if not any(norm(term) in quote for term in terms if norm(term) for quote in quotes)]
 
 
