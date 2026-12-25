@@ -83,7 +83,7 @@ def make_plan(state: AgentState, llm: Optional[Callable] = None) -> SearchPlan:
         interpreted = llm(q)
         fields = {"intent", "requested_parts", "doc_id", "req", "issue_id",
                   "search_query", "alternate_query"}
-        if not isinstance(interpreted, dict) or not fields <= set(interpreted) or set(interpreted) - fields - {"focus_terms"}:
+        if not isinstance(interpreted, dict) or not fields <= set(interpreted) or set(interpreted) - fields - {"focus_terms", "focus_terms_unverified"}:
             raise ValueError("invalid_interpretation")
         # None도 유지한다. 기존 규칙의 다른 사건 ID를 물려받지 않는다.
         plan.update(interpreted)
