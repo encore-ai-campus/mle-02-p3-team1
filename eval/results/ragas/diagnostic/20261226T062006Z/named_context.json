@@ -1,0 +1,258 @@
+[
+  {
+    "question_id": "EV13",
+    "group": "primary",
+    "question": "알리익스프레스가 구매 시 국외이전 별도 동의를 받지 않은 위반으로 받은 과징금은 얼마인가요? 같은 결정의 과태료도 이 위반에 대한 것인가요?",
+    "reference": "국외이전 별도 동의 누락에 **과징금 1,978,000,000원 부과.** 같은 결정의 과태료 7,800,000원은 국외이전 보호조치 위반에 대한 별도 처분이라 이 지적에 붙이지 않음.",
+    "gold_doc_ids": [
+      "DEC_005"
+    ],
+    "expected_route": "graph",
+    "system": "graphrag",
+    "status": "answered",
+    "reason": null,
+    "answer": "\n\n**알리 (DEC_005)**\n- 처분 1: 과징금은 부과되었습니다. (처분 범위: 국외이전 별도 동의 누락) [1][2][3] \n- 처분 1: 과징금 금액은 1,978,000,000원입니다. [1][2][3] \n- 처분 2: 과태료는 부과되었습니다. (처분 범위: 국외이전 보호조치) [4] \n- 처분 2: 과태료 금액은 7,800,000원입니다. [4] \n- 국외이전 근거·고지 요건의 위반 판단이 확인되었습니다. [5] \n- 처분 3: 시정명령 처분이 내려졌습니다. (처분 범위: 비금전) [6]",
+    "contexts": [
+      "[알리 (DEC_005)] 과 징 금 : 1,978,000,000원",
+      "[알리 (DEC_005)] 피심인의 보호법 제28조의8(개인정보의 국외이전)제1항 위반행위에 대한 과징 금은",
+      "[알리 (DEC_005)] 위와 같이 단계별로 산출한 금액인 1,978,000천 원10)을 최종 과징금으로 결정한다",
+      "[알리 (DEC_005)] 그러나 피심인은 이용자가 회원가입 시 “개인정보 해외 이전 동의(필수)”를 클릭 하여 개인정보 처리방침 전문을 읽도록 한 것 외에 별도의 동의 절차를 마련하지 않았다",
+      "[알리 (DEC_005)] 국외 이전에 관한 별도의 동의를 받지 않은 행위는 보호법 제28조의8제1항 위반에 해당한다",
+      "과 태 료 : 7,800,000원",
+      "[알리 (DEC_005)] ‘목적 외 이용금지’, ‘목적 달성 시 파기’ 등 관련 조치는 물론 법령 따라 반영되어야 하는 최소한의 조치조차 하지 않았으며",
+      "[알리 (DEC_005)] 피심인은 보호법 제28조의8제4항 위반에 해당한다",
+      "[알리 (DEC_005)] 피심인의 제28조의8(개인정보의 국외이전)제4항 위반행위에 대한 과태료는",
+      "[알리 (DEC_005)] 피심인의 보호법 제28조의8(개인정보의 국외이전)제4항 위반행위에 대해 기준 금액에서 가중·감경을 거쳐 총 780만 원의 과태료를 부과한다",
+      "[알리 (DEC_005)] 가. 피심인은 개인정보의 국외 이전과 관련한 ｢개인정보 보호법｣의 규정을 준수하는 한편, 국외 판매자 등에 의한 개인정보 오남용을 예방하고 침해에 대응할 수 있도록 보호법상 요구되는 조치를 마련‧시행하고, 이를 계약 내용 등에 반영할 것"
+    ],
+    "output": {
+      "status": "answered",
+      "answer": "\n\n**알리 (DEC_005)**\n- 처분 1: 과징금은 부과되었습니다. (처분 범위: 국외이전 별도 동의 누락) [1][2][3] \n- 처분 1: 과징금 금액은 1,978,000,000원입니다. [1][2][3] \n- 처분 2: 과태료는 부과되었습니다. (처분 범위: 국외이전 보호조치) [4] \n- 처분 2: 과태료 금액은 7,800,000원입니다. [4] \n- 국외이전 근거·고지 요건의 위반 판단이 확인되었습니다. [5] \n- 처분 3: 시정명령 처분이 내려졌습니다. (처분 범위: 비금전) [6]",
+      "message": "",
+      "verified_claims": [
+        {
+          "claim_id": "DEC_005_F01:finding",
+          "text": "DEC_005 DEC_005_F01: R06 위반",
+          "finding_id": "DEC_005_F01",
+          "measure_id": null,
+          "evidence_ids": [
+            "S25"
+          ],
+          "qualification": "위반",
+          "verdict": "supported"
+        },
+        {
+          "claim_id": "DEC_005_M1:outcome",
+          "text": "DEC_005 DEC_005_M1: 과징금 부과 (국외이전 별도 동의 누락)",
+          "finding_id": "DEC_005_F01",
+          "measure_id": "DEC_005_M1",
+          "evidence_ids": [
+            "S30",
+            "S27",
+            "S29"
+          ],
+          "qualification": "위반",
+          "verdict": "supported"
+        },
+        {
+          "claim_id": "DEC_005_M1:amount",
+          "text": "DEC_005 DEC_005_M1: 과징금 1,978,000,000원",
+          "finding_id": "DEC_005_F01",
+          "measure_id": "DEC_005_M1",
+          "evidence_ids": [
+            "S30",
+            "S27",
+            "S29"
+          ],
+          "qualification": "위반",
+          "verdict": "supported"
+        }
+      ],
+      "citations": [
+        {
+          "no": 1,
+          "evidence_id": "S30",
+          "doc_id": "DEC_005",
+          "title": "개인정보보호 법규 위반행위에 대한 시정조치에 관한 건",
+          "url": "https://pipc.go.kr/np/default/agenda.do?op=view&mCode=E030010000&idxId=2024-0761",
+          "quote": "과 징 금 : 1,978,000,000원",
+          "page": null
+        },
+        {
+          "no": 2,
+          "evidence_id": "S27",
+          "doc_id": "DEC_005",
+          "title": "개인정보보호 법규 위반행위에 대한 시정조치에 관한 건",
+          "url": "https://pipc.go.kr/np/default/agenda.do?op=view&mCode=E030010000&idxId=2024-0761",
+          "quote": "피심인의 보호법 제28조의8(개인정보의 국외이전)제1항 위반행위에 대한 과징 금은",
+          "page": null
+        },
+        {
+          "no": 3,
+          "evidence_id": "S29",
+          "doc_id": "DEC_005",
+          "title": "개인정보보호 법규 위반행위에 대한 시정조치에 관한 건",
+          "url": "https://pipc.go.kr/np/default/agenda.do?op=view&mCode=E030010000&idxId=2024-0761",
+          "quote": "위와 같이 단계별로 산출한 금액인 1,978,000천 원10)을 최종 과징금으로 결정한다",
+          "page": null
+        },
+        {
+          "no": 4,
+          "evidence_id": "S31",
+          "doc_id": "DEC_005",
+          "title": "개인정보보호 법규 위반행위에 대한 시정조치에 관한 건",
+          "url": "https://pipc.go.kr/np/default/agenda.do?op=view&mCode=E030010000&idxId=2024-0761",
+          "quote": "과 태 료 : 7,800,000원",
+          "page": null
+        },
+        {
+          "no": 5,
+          "evidence_id": "S25",
+          "doc_id": "DEC_005",
+          "title": "개인정보보호 법규 위반행위에 대한 시정조치에 관한 건",
+          "url": "https://pipc.go.kr/np/default/agenda.do?op=view&mCode=E030010000&idxId=2024-0761",
+          "quote": "국외 이전에 관한 별도의 동의를 받지 않은 행위는 보호법 제28조의8제1항 위반에 해당한다",
+          "page": null
+        },
+        {
+          "no": 6,
+          "evidence_id": "N05",
+          "doc_id": "DEC_005",
+          "title": "개인정보보호 법규 위반행위에 대한 시정조치에 관한 건",
+          "url": "https://pipc.go.kr/np/default/agenda.do?op=view&mCode=E030010000&idxId=2024-0761",
+          "quote": "가. 피심인은 개인정보의 국외 이전과 관련한 ｢개인정보 보호법｣의 규정을 준수하는 한편, 국외 판매자 등에 의한 개인정보 오남용을 예방하고 침해에 대응할 수 있도록 보호법상 요구되는 조치를 마련‧시행하고, 이를 계약 내용 등에 반영할 것",
+          "page": null
+        }
+      ],
+      "paths": [
+        {
+          "path_id": "C4:DEC_005-DEC_005_M1-R06",
+          "node_ids": [
+            "DEC_005",
+            "DEC_005_M1",
+            "R06"
+          ],
+          "relationship_types": [
+            "HAS_OUTCOME",
+            "FOR_REQUIREMENT"
+          ],
+          "directions": [
+            "out",
+            "out"
+          ],
+          "primary_hops": 1,
+          "validation_edges": [
+            "RAISED"
+          ],
+          "property_checks": [
+            "x.finding_id = f.finding_id"
+          ]
+        },
+        {
+          "path_id": "C4:DEC_005-DEC_005_M2",
+          "node_ids": [
+            "DEC_005",
+            "DEC_005_M2"
+          ],
+          "relationship_types": [
+            "HAS_OUTCOME"
+          ],
+          "directions": [
+            "out"
+          ],
+          "primary_hops": 1,
+          "validation_edges": [
+            "RAISED"
+          ],
+          "property_checks": [
+            "x.finding_id = f.finding_id"
+          ]
+        },
+        {
+          "path_id": "C4:DEC_005-DEC_005_M3",
+          "node_ids": [
+            "DEC_005",
+            "DEC_005_M3"
+          ],
+          "relationship_types": [
+            "HAS_OUTCOME"
+          ],
+          "directions": [
+            "out"
+          ],
+          "primary_hops": 1,
+          "validation_edges": [
+            "RAISED"
+          ],
+          "property_checks": [
+            "x.finding_id = f.finding_id"
+          ]
+        }
+      ],
+      "omitted_claims": [],
+      "related_claims": [
+        {
+          "claim_id": "DEC_005_M2:outcome",
+          "text": "DEC_005 DEC_005_M2: 과태료 부과 (국외이전 보호조치)",
+          "finding_id": null,
+          "measure_id": "DEC_005_M2",
+          "evidence_ids": [
+            "S31"
+          ],
+          "qualification": null,
+          "verdict": "supported"
+        },
+        {
+          "claim_id": "DEC_005_M2:amount",
+          "text": "DEC_005 DEC_005_M2: 과태료 7,800,000원",
+          "finding_id": null,
+          "measure_id": "DEC_005_M2",
+          "evidence_ids": [
+            "S31"
+          ],
+          "qualification": null,
+          "verdict": "supported"
+        },
+        {
+          "claim_id": "DEC_005_M3:outcome",
+          "text": "DEC_005 DEC_005_M3: 시정명령 비금전 처분 (비금전)",
+          "finding_id": null,
+          "measure_id": "DEC_005_M3",
+          "evidence_ids": [
+            "N05"
+          ],
+          "qualification": null,
+          "verdict": "supported"
+        }
+      ],
+      "reason": null,
+      "mode": "graph",
+      "fallback": null,
+      "rounds": 1,
+      "trace_id": "39ac9ab594004b83961d16575692266a"
+    },
+    "trajectory": [
+      {
+        "rule": "S01",
+        "target": "search",
+        "reason": "case_outcome",
+        "round": 0
+      },
+      {
+        "rule": "S07",
+        "target": "response",
+        "reason": "sufficient",
+        "round": 1
+      },
+      {
+        "rule": "S13",
+        "target": "__end__",
+        "reason": "answered",
+        "round": 1
+      }
+    ],
+    "faithfulness": 0.875,
+    "answer_relevancy": 0.47571507543923125,
+    "score_status": "ok"
+  }
+]
