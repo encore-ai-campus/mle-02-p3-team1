@@ -32,7 +32,7 @@
 | diagnostic(3) | EV08·EV23(related), EV12(no_gold) |
 | 경로 | graph 13 · vector 6 · none 3 · hybrid 2 |
 
-## 4. 남은 확인
+## 4. 확인 뒤 정리한 내용
 
-- `docs/architecture.md`의 "RAGAS 대상 13문항(일반·Multi-hop·결합)"과 실제 해당 문항 수가 다름. 일반·Multi-hop·결합 유형은 EV01~04·06·07·11·17·22로 9개. RAGAS 대상 문항을 정할 때 이 차이를 맞춰야 함.
-- 유형 표기가 파일마다 다름(EV01~12는 `일반 · 조건 판단`처럼 가운뎃점 앞뒤 띄움, EV13~24는 `처분 귀속·금액`). 유형별 집계 전에 한쪽으로 통일 필요.
+- RAGAS 대상은 primary 16문항으로 정하고 `docs/architecture.md`에 반영했다.
+- 유형 표기는 고정본에서 가운뎃점 앞뒤를 붙인 형식으로 통일했다.

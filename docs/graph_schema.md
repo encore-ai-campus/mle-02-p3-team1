@@ -4,7 +4,7 @@
 
 ## 1. 입력과 원장
 
-원장 5종(data/의 JSONL)은 로우데이터 확정과 메타 작성 단계에서 만든다. 확정본 건수는 sources 31건, findings 9건, measures 18건, checklist 12건, spans 76개다. 원문 71건으로 만든 사전 작업본의 건수는 9절에 남긴다.
+원장 5종(data/의 JSONL)은 로우데이터 확정과 메타 작성 단계에서 만든다. 확정본 건수는 sources 31건, findings 9건, measures 18건, checklist 12건, spans 76개다.
 
 - data/sources.jsonl에는 31개 실제 경로·커밋·문서 ID·발행일·공식 URL·본문 해시·활용 구분이 있다. 입력은 data/raw의 DEC·GUIDE·FAQ JSON이다. doc_id가 중복되면 출처를 비교한다.
 - 청크는 적재할 때 최대 800자, 겹침 100자로 만든다. ID는 DEC_001_C001 형식이다. 외부 배포 전 이용 조건을 점검한다.
@@ -27,6 +27,7 @@
 | Requirement | requirement_id | 요건 6개. 조건, 상태 |
 | Checklist | check_id | 확인 항목 본문, 상태, 요청 자료 |
 
+- 실제로 적재한 노드는 Organization과 Law를 뺀 7종이다. AGAINST 관계도 만들지 않았다.
 - 요건 6개는 R03, R05, R06, R07, R11, R12다.
 - 출처가 없는 조직 명칭은 공개하지 않는다.
 - 법령은 적재·청킹·색인·연결에서 모두 제외한다.
@@ -145,13 +146,13 @@
 - `HAS_CHUNK`: 실제 청크의 `doc_id`
 - `AGAINST`: 피심인과 출처를 확인한 뒤 만든다.
 
-spans는 span_id, doc_id, start, end, evidence_role, origin, source_hash, quote_hash, quote, chunk_ids, page, url, title을 가진 별도 원장이다.
+spans는 span_id, doc_id, start, end, evidence_role, source_hash, quote_hash, quote, page, url, title을 가진 별도 원장이다.
 
-SUPPORTED_BY는 spans의 임시 chunk_ids를 그대로 사용하지 않는다. 동일 문서 ID와 원문 해시에서 span 좌표와 겹치는 실제 청크를 찾는다. 경계에 걸치면 여러 청크를 연결하고 중복 구간을 제거해 전체 구절과 quote_hash를 대조한다. 누락 시 연결을 보류한다.
+SUPPORTED_BY는 동일 문서 ID와 원문 해시에서 span 좌표와 겹치는 청크를 찾아 연결한다. 경계에 걸치면 여러 청크를 연결하고 중복 구간을 제거해 전체 구절과 quote_hash를 대조한다. 누락 시 연결을 보류한다.
 
 ### 3.2 유일 제약과 벡터 인덱스
 
-Neo4j 버전과 권한을 확인한 뒤 실행한다. 아래 생성문은 실제 실행하지 않았다. 임베딩 모델은 text-embedding-3-small, 1536차원, cosine이다.
+Neo4j 버전과 권한을 확인한 뒤 실행한다. 실제 생성은 `src/ingest/`의 적재 코드가 한다. 임베딩 모델은 text-embedding-3-small, 1536차원, cosine이다.
 ```cypher
 CREATE CONSTRAINT decision_id IF NOT EXISTS FOR (n:Decision) REQUIRE n.doc_id IS UNIQUE;
 CREATE CONSTRAINT guide_id IF NOT EXISTS FOR (n:Guide) REQUIRE n.doc_id IS UNIQUE;
@@ -169,7 +170,7 @@ OPTIONS {indexConfig: {`vector.dimensions`: 1536, `vector.similarity_function`: 
 
 ## 4. 고정 Cypher와 반환값
 
-서비스는 allowed_status=['verified']만 사용하고 후보 시험에서만 ['pending','verified']를 사용한다. C2·C3의 check_status가 허용 밖이거나 null이면 누락으로 분류하고 표시하지 않는다. C4는 주문 전수 구조화 전까지 확인된 처분 목록으로 표시한다. 아래는 구현용 초안이다. 승인된 메타 목록과 결과를 대조하기 위해 누락 가능성이 있는 연결을 보존한다. 필수 근거가 없는 후보를 그대로 답변으로 전달하지 않는다. 소규모 대상 집합 전체를 조회하고 검증·중복 제거 후 화면에 표시할 수를 제한한다.
+서비스는 allowed_status=['verified']만 사용하고 후보 시험에서만 ['pending','verified']를 사용한다. C2·C3의 check_status가 허용 밖이거나 null이면 누락으로 분류하고 표시하지 않는다. C4는 주문 전수 구조화 전까지 확인된 처분 목록으로 표시한다. 아래 쿼리는 `src/retrieval/graph.py`와 같다. 승인된 메타 목록과 결과를 대조하기 위해 누락 가능성이 있는 연결을 보존한다. 필수 근거가 없는 후보를 그대로 답변으로 전달하지 않는다. 소규모 대상 집합 전체를 조회하고 검증·중복 제거 후 화면에 표시할 수를 제한한다.
 
 ### C1 · 사례 비교와 처분 귀속
 
@@ -217,7 +218,7 @@ ORDER BY other, other_finding, mid
 
 DEC_021_M1 과징금은 세 위반의 합계이고 위반별 금액은 공개본에서 가려져 있다. R11 비교에서는 처분 종류만 보여주고 금액 주장은 보류한다.
 
-모두 pending이면 ['verified']로 네 입력 모두 0건이다. 다른 개체가 verified이고 Measure만 pending이어도 그 결과와 금액을 보여주지 않는다. 기대값이며 Neo4j 실행 결과가 아니다.
+모두 pending이면 ['verified']로 네 입력 모두 0건이다. 다른 개체가 verified이고 Measure만 pending이어도 그 결과와 금액을 보여주지 않는다.
 
 ### C2 · 사례에서 점검 항목 찾기
 
@@ -417,10 +418,3 @@ ORDER BY mid, finding
 2. C1의 R06 네 결과와 R11 네 결과를 candidate 시험에서 각각 확인한 뒤 승인된 ID 집합으로 다시 시험한다. FOR_REQUIREMENT가 없거나 다른 판단이면 해당 결과를 비교에서 제거한다.
 3. C2·C3에서 하위 항목 또는 안내 구절을 빼면 누락으로 표시한다. C4에서 판단 미연결 결과는 사유가 명시된 경우에만 설명한다.
 4. C1은 실제 Requirement 노드 한 개를 공유한다.
-
-## 9. 원장 확인과 수정 적재본
-
-사전 작업본에는 sources 71행, chunks 783행, spans 67행, findings 8행, measures 11행, checklist 12행이 있다. 모두 JSON 파싱을 확인했다. 원본 원장은 보존하고 수정 적재본은 별도로 작성한다.
-sources는 문서 출처·버전·해시, chunks는 사전시험 좌표와 임시 ID, spans는 근거 구절·좌표·해시를 담는다. findings는 판단, measures는 결과와 귀속, checklist는 확인 항목과 근거를 담는다. findings 8건, measures 11건, checklist 12건은 사전 작업 당시 모두 pending이었다.
-DEC_001_M2는 확정본에 반영했다. 주문은 N01, 사유는 B01이다.
-실제 청크는 원장과 별도 생성하며 문서 ID·본문 해시·원문 좌표로 근거를 연결한다. 서비스는 승인된 자료만 조회한다. 사전 작업본의 여섯 원장만으로 누락된 요건·조직의 모든 속성과 승인 상태를 확정할 수 없다.
