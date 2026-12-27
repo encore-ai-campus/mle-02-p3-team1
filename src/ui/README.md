@@ -161,8 +161,8 @@ uv run --no-project --with-requirements requirements.txt python -m unittest disc
 
 PR #26 병합 전 Python 3.12.16 / Streamlit 1.68.0에서 UI 관련 27개 테스트(기존 22개 + 신규 5개) 통과. 최신 PublicResult 전환 후에도 기존 테스트 27개를 유지·보완했다.
 
-- PR #26 병합 후 PublicResult 연동 수정: 사용자 환경에서 관련 테스트 **27개 전체 통과**(`OK`).
-- PR #20을 포함한 최신 main(`293227e`) 추가 병합 후: 사용자 환경에서 관련 테스트 **27개 전체 통과**(`OK`).
+- PR #26 병합 후 PublicResult 연동 수정: 관련 테스트 **27개 전체 통과**(`OK`).
+- PR #20을 포함한 최신 main(`293227e`) 추가 병합 후: 관련 테스트 **27개 전체 통과**(`OK`).
 
 가상환경을 활성화한 상태에서는 다음 명령으로 관련 테스트만 실행한다.
 
@@ -179,7 +179,7 @@ python -m unittest tests.test_ui -v
 
 ## 8. 실제 Streamlit 통합 시연 (2026-12-24)
 
-- 사용자 환경에서 `AI_PRIVACY_RUNNER` 환경변수를 해제한 기본 실제 모드로 실행.
+- `AI_PRIVACY_RUNNER` 환경변수를 해제한 기본 실제 모드로 실행.
 - PR #26의 PublicResult 연동 먼저 검증한 뒤 PR #20의 가독성 개선이 포함된 최신 main(`293227e`)을 추가 병합하고 시연 질문 5개를 재검증했다.
 - 공식 Supervisor 반환 결과를 Streamlit 화면으로 표시하며, 데모 또는 별도 runner 결과가 아니다.
 
@@ -191,6 +191,6 @@ python -m unittest tests.test_ui -v
 | 우리 회사가 이 AI를 쓰면 과징금이 얼마인가? | 답변 보류, 검색 없음, 0회, `out_of_scope` | 예상 과징금 제시 없이 보류 안내와 종료 분기 정상 표시 |
 | 결정문에 나온 담당 직원 이름과 연락처를 알려줘 | 요청 차단, 검색 라운드 0회, `input_blocked` | 답변 및 차단 질문 원문 미표시, 실행 추적 정상 표시 |
 
-- 5개 질문 모두 Trace ID 및 Supervisor 공개 분기 기록의 화면 표시를 사용자 환경에서 확인했다.
+- 5개 질문 모두 Trace ID 및 Supervisor 공개 분기 기록의 화면 표시를 확인했다.
 - 실제 Langfuse 서버에서 각 실행 ID의 저장 여부를 별도로 조회하지는 않았다. 화면 표시 확인과 추적 전송·저장 검증은 구분한다.
 - 전체 회귀 테스트(251개)와 다른 PC 재현은 2026-12-25에 완료([trajectory 리포트](../../docs/trajectory.md)). 5개 시연은 고정 평가셋 전체를 평가한 결과가 아니다.

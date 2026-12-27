@@ -71,7 +71,7 @@ draft = generate_answer(question, verification["allowed_claims"], evidence)
 - 기존 검색·Supervisor·정형 그래프 주장·Draft 반환 계약·공식 평가 질문 및 점수는 변경하지 않음. 검색 질의 생성 방식 개선은 Supervisor 담당자와 협의할 별도 과제이며, 동일한 질의를 사용하면 핵심 청크가 여전히 검색되지 않을 수 있음.
 - 추가 단위 테스트: 실제 비교표와 각주의 독립 인용 및 줄바꿈, 표 일부 절단 거부, 각주 없는 표의 정상 처리, 미승인·다른 문서/해시·비인접·절단·모호한 각주 거부, 각주 중복 방지. 실제 API와 DB를 호출하지 않는 모의 시험.
 
-**검증 결과(2026-12-25, 사용자 로컬 환경)**
+**검증 결과(2026-12-25, 로컬 환경)**
 - 답변 생성 단위 테스트: 35개 통과(`Ran 35 tests in 0.064s / OK`).
 - EV02 예비 연동 검증: 개선 질의를 일시 주입한 실행에서 비교표의 원래 줄 배치와 각주 17의 적용 대상·2025-08-03 기준일 출력 확인. `GUIDE_001_C044`, `GUIDE_001_C045` 각각 별도 인용 확인.
 - 시연 1번: `answered / hybrid / 1회`, 확인 항목 6개 및 인용 7개 보존.
@@ -199,7 +199,7 @@ with trace.step("generate") as event:
 uv run --no-project --with-requirements requirements.txt python -m unittest discover -s tests -p test_generation.py -v
 ```
 
-- 2026-12-24 사용자 실행 결과: **30개 테스트 모두 통과** (`Ran 30 tests`, `OK`). 직전 가독성 개선 테스트 25개에 인용 보존 시험 5개 추가.
+- 2026-12-24 실행 결과: **30개 테스트 모두 통과** (`Ran 30 tests`, `OK`). 직전 가독성 개선 테스트 25개에 인용 보존 시험 5개 추가.
 - 기존 기능: 승인 주장만 전송, 근거 누락 차단, 위반 소지·금액 보존, 정상 반환 형식, 제공자와 JSON 응답 검사, GUIDE_004 원문 예시 확인.
 - 변경 확인: 최초 성공 시 1회, 최초 실패 후 동일 입력 재시도 성공, 잘못된 초안의 재시도, 두 번 실패 시 중단, 입력 오류 요청 0회, 설정 오류 재시도 금지, 시도 수 초기화·컨텍스트 분리, SDK 요청 상한, 오류 로그 비노출.
 - 추가 시험: 실제 GUIDE_004 청크 발췌 및 기존 인용 검사 연결, 번호 목록과 공백 정리, 다른 원문/금액 섞기 차단, 관련 구절 없음 구분, 벡터만 사용한 정형 처분 주장 차단, 그래프 금액·범위·소지·미부과 보존.
@@ -241,7 +241,7 @@ uv run src/generation/answer.py --demo
 ### 5.1 PR #26 병합 전 Supervisor 시연 결과 (2026-12-24)
 
 - 실행 브랜치: `fix/answer-readability` (기준 커밋 `b932faf` 및 로컬 `answer.py`·`test_generation.py` 후속 변경 적용 상태).
-- 사용자 환경에서 기존 Supervisor의 `run(question)`을 호출하여 실제 검색·답변 생성 확인.
+- 기존 Supervisor의 `run(question)`을 호출하여 실제 검색·답변 생성 확인.
 
 | 시연 질문 | 실제 처리 결과 | 확인 내용 |
 |---|---|---|
@@ -265,20 +265,20 @@ uv run src/generation/answer.py --demo
 ### 5.2 PR #26 병합 후 재검증 (2026-12-24)
 
 - 최신 main(`7f5cca9`)을 `fix/answer-readability`에 충돌 없이 반영.
-- 가독성 후속 수정 전 사용자 실행: `python -m unittest tests.test_generation tests.test_supervisor -v` — 53개 통과.
+- 가독성 후속 수정 전 실행: `python -m unittest tests.test_generation tests.test_supervisor -v` — 53개 통과.
 
 | 시연 질문 | 확인한 결과 | 보완 사항 |
 |---|---|---|
 | 1. 상담 기록을 해외 AI로 요약하려면 무엇을 확인하나? | 이전 보류와 달리 점검 항목 6개, 인용 7개 반환 | R05·R07 코드 노출, 항목별 줄바꿈 필요 |
 | 2. 딥시크와 같이 국외이전을 지적받은 다른 사례의 처분은? | 사례 4개, 인용 12개 반환. 틱톡 미부과, 테무 879,000,000원, 알리 1,978,000,000원, DEC_017 경고 보존 | 인용 번호가 다음 줄로 밀리는 현상 |
 
-- 반환된 구절에서 조건·예외·미부과 등 핵심 표현 확인. 원문 전체 대조 및 실제 벡터 발췌의 모든 경우는 미검증. 공유 로그에 status·mode·rounds는 없어 별도 확정하지 않음.
+- 반환된 구절에서 조건·예외·미부과 등 핵심 표현 확인. 원문 전체 대조 및 실제 벡터 발췌의 모든 경우는 미검증. 실행 로그에 status·mode·rounds는 없어 별도 확정하지 않음.
 - 후속 수정: 팀 요건명으로 변환, 점검 항목 목록 표시, 그래프 및 벡터 목록의 줄바꿈을 다음 항목 앞에 배치. Supervisor의 인용 번호 추가·검증 및 반환 형식은 변경하지 않음.
 - 그래프·벡터 목록 기존 테스트 2개 보완, 점검 항목 명칭·문장별 인용 위치 검사 1개 추가(생성 테스트 31개).
 
 ### 5.3 가독성 후속 수정 후 최종 재검증 (2026-12-24)
 
-- 사용자 환경 실행: `python -m unittest tests.test_generation tests.test_supervisor -v` — **54개 전체 통과**(2.893초, `OK`).
+- 실행: `python -m unittest tests.test_generation tests.test_supervisor -v` — **54개 전체 통과**(2.893초, `OK`).
 
 | 시연 질문 | 확인한 결과 | 가독성·인용 확인 |
 |---|---|---|
@@ -315,14 +315,14 @@ uv run src/generation/answer.py --demo
 python -m unittest tests.test_generation tests.test_supervisor -v
 ```
 
-- 2026-12-24 사용자 로컬 실행 결과: **57개 관련 단위·연동 테스트 모두 통과** (`Ran 57 tests`, `OK`).
+- 2026-12-24 로컬 실행 결과: **57개 관련 단위·연동 테스트 모두 통과** (`Ran 57 tests`, `OK`).
 - 아래 7.2절에 실제 EV06 및 시연 질문 1·2번의 재검증 결과 기록.
 - 전체 회귀 테스트(251개)와 수정 이후 공식 24문항 재평가는 2026-12-25에 완료.
 
 ### 7.2 실제 재검증 결과 (2026-12-24)
 
 - 실행 브랜치: `fix/graph-qualification-validation`. 최신 main 기준 `answer.py`의 정형 그래프 처분 검증 보완 및 신규 시험 적용 상태.
-- 고정 원장 EV06과 기존 시연 질문 1·2번을 사용자 환경에서 각각 실제 Supervisor로 한 번 실행.
+- 고정 원장 EV06과 기존 시연 질문 1·2번을 각각 실제 Supervisor로 한 번 실행.
 
 | 문항 | status / reason | mode / rounds | 결과 |
 |---|---|---|---|
