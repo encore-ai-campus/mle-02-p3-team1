@@ -246,7 +246,7 @@ def main():
         st.header("실행 설정")
         mode = st.radio("실행 모드", ["데모", "실제"])
         if mode == "데모":
-            scenario = st.selectbox("시연 유형", list(SCENARIOS), format_func=SCENARIOS.get)
+            scenario = st.selectbox("시연 유형", list(SCENARIOS), format_func=SCENARIOS.get, on_change=clear_result)
             st.info("명세 예시 기반 고정 응답 · 외부 검색, LLM 및 Langfuse 호출 없음")
         else:
             scenario = None
@@ -297,6 +297,8 @@ def main():
                 if mode == "실제" and public["output"]["status"] == "clarify":
                     # 사용자 추가 답변에 필요한 질문만 세션에 보존. 이전 내부 상태는 보존하지 않음.
                     st.session_state["pending_question"] = request["question"]
+                if pending != st.session_state.get("pending_question"):
+                    st.rerun()
     if mode == "실제" and st.session_state.get("pending_question"):
         clarification_notice.info("추가 확인에 답하면 기존 질문과 합쳐 새 실행을 시작합니다. 다른 질문은 결과 초기화 후 입력하세요.")
     if "last_result" in st.session_state:
