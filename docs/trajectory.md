@@ -222,6 +222,8 @@ EV02와 EV06은 모두 기대 검색 방식과 실제 검색 방식이 일치했
 - 최종 상태: hold / system_error.
 - Trace ID: `d103ec60bcbd4563a909c318b549e687`.
 
+![EV06 수정 전 Langfuse 실행 기록](images/langfuse_ev06_before.png)
+
 **원인 분석**
 
 - 후속 생성 단계 진단에서 `prepare / error / missing_qualification` 확인.
@@ -244,6 +246,12 @@ EV02와 EV06은 모두 기대 검색 방식과 실제 검색 방식이 일치했
 
 - EV06의 기대 답변 전체(비교 기준 사례, 각 지적·처분의 정확한 연결, 실제 학습 포함 여부 미입증 등) 충족 여부 추가 확인 필요.
 - PR #28은 12/25 main 병합 완료. 공식 재평가에서 EV06은 답변 완료(6절 참조).
+
+**최종 공식 재평가의 실행 기록**
+
+- Trace ID: `dcc61963343544fbaf2c09c5ac66c68a`.
+
+![EV06 최종 Langfuse 실행 기록](images/langfuse_ev06_after.png)
 
 ### 5.3 수정 영향 범위 및 통합 검증
 
@@ -539,7 +547,7 @@ python src/evaluation/trajectory/evaluate.py --live --official
 
 신규 설치 환경에서는 기존 팀 인증 정보와 Neo4j 데이터를 활용했다. 실제 API를 사용한 평가는 Trajectory EV01 예비 평가 1문항이며, 공식 24문항 전체 재평가는 기존 별도 PC 환경에서 수행한 결과와 구분한다.
 
-검증 근거는 2026-12-25 재현 실행 로그(`reproduction_log.txt`)다.
+위 표는 2026-12-25 별도 PC의 재현 실행 로그를 정리한 것이며, 로그 원본은 저장소에 포함하지 않았다.
 
 - #31 기준 시연 1번은 부분 답변·2회로 이전과 달랐으나, 제외 claim과 Trace를 진단하여 담당자에게 공유. #32와 #33 병합 후 각각 최신 main에서 시연 5문항 재검증 완료.
 
@@ -596,5 +604,5 @@ python eval/run_eval.py --live --judge-model gpt-6.1-terra
 - RAGAS 중간 재평가 원본 경로: `eval/results/ragas/live/20261225T075311667153Z/`
 - RAGAS 최종 재평가 원본 경로: `eval/results/ragas/live/20261225T085303915183Z/`
 - [기존 RAGAS 리포트](ragas_report.md)
-- 12/25 별도 PC 실행 기록 및 재현 검증 로그(`reproduction_log.txt`)
+- 12/25 별도 PC 실행 및 재현 검증 결과: 8절(로그 원본 미포함)
 - [범위·일정](scope_and_schedule.md)
