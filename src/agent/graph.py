@@ -48,7 +48,7 @@ class SupervisorServices:
 
 
 def default_services() -> SupervisorServices:
-    """실제 함수를 붙인다. 입력·출력 검사와 생성은 성현님 모듈을 그대로 쓴다."""
+    """실제 함수를 붙인다."""
     from src.agent.interpret import interpret
     from src.agent.search import build_search
     from src.guard import check_input, check_output
