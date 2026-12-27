@@ -36,7 +36,7 @@ class SearchServices:
 
 
 def default_services() -> SearchServices:
-    """실제 검색 함수를 묶는다(성현님 vector.py, 언니 graph.py)."""
+    """실제 검색 함수를 묶는다(vector.py, graph.py)."""
     from src.retrieval.graph import graph_search
     from src.retrieval.vector import vector_search
 
