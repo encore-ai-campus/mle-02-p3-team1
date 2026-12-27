@@ -157,11 +157,10 @@ Neo4j 버전과 권한을 확인한 뒤 실행한다. 실제 생성은 `src/inge
 CREATE CONSTRAINT decision_id IF NOT EXISTS FOR (n:Decision) REQUIRE n.doc_id IS UNIQUE;
 CREATE CONSTRAINT guide_id IF NOT EXISTS FOR (n:Guide) REQUIRE n.doc_id IS UNIQUE;
 CREATE CONSTRAINT chunk_id IF NOT EXISTS FOR (n:Chunk) REQUIRE n.chunk_id IS UNIQUE;
-CREATE CONSTRAINT org_id IF NOT EXISTS FOR (n:Organization) REQUIRE n.org_id IS UNIQUE;
 CREATE CONSTRAINT measure_id IF NOT EXISTS FOR (n:Measure) REQUIRE n.measure_id IS UNIQUE;
 CREATE CONSTRAINT issue_id IF NOT EXISTS FOR (n:Issue) REQUIRE n.issue_id IS UNIQUE;
 CREATE CONSTRAINT requirement_id IF NOT EXISTS FOR (n:Requirement) REQUIRE n.requirement_id IS UNIQUE;
-CREATE CONSTRAINT checklist_id IF NOT EXISTS FOR (n:Checklist) REQUIRE n.check_id IS UNIQUE;
+CREATE CONSTRAINT check_id IF NOT EXISTS FOR (n:Checklist) REQUIRE n.check_id IS UNIQUE;
 CREATE VECTOR INDEX chunk_embedding IF NOT EXISTS
 FOR (n:Chunk) ON (n.embedding)
 OPTIONS {indexConfig: {`vector.dimensions`: 1536, `vector.similarity_function`: 'cosine'}};
@@ -219,6 +218,10 @@ ORDER BY other, other_finding, mid
 DEC_021_M1 과징금은 세 위반의 합계이고 위반별 금액은 공개본에서 가려져 있다. R11 비교에서는 처분 종류만 보여주고 금액 주장은 보류한다.
 
 모두 pending이면 ['verified']로 네 입력 모두 0건이다. 다른 개체가 verified이고 Measure만 pending이어도 그 결과와 금액을 보여주지 않는다.
+
+12/25 공식 RAGAS 평가의 검색 경로 기록에서 DEC_001/R06은 4건(EV07·EV17·EV22), DEC_021/R11은 2건(EV06)의 처분 연결을 확인했다.
+
+DEC_001/R11과 DEC_016/R11은 원장의 연결 관계를 기준으로 산출한 시험 기대값이며, 해당 입력의 실제 실행 결과는 확인하지 못했다.
 
 ### C2 · 사례에서 점검 항목 찾기
 
@@ -414,7 +417,7 @@ ORDER BY mid, finding
 
 ## 8. 적재·추적 시험
 
-1. doc_id, chunk_id, measure_id, org_id, issue_id, requirement_id, check_id를 각 노드 유형에서 유일하게 유지한다. 판단은 사건 안에서 고유해야 한다. 같은 입력을 두 번 적재해 수량과 참조가 바뀌지 않아야 한다.
+1. doc_id, chunk_id, measure_id, issue_id, requirement_id, check_id를 각 노드 유형에서 유일하게 유지한다. 판단은 사건 안에서 고유해야 한다. 같은 입력을 두 번 적재해 수량과 참조가 바뀌지 않아야 한다.
 2. C1의 R06 네 결과와 R11 네 결과를 candidate 시험에서 각각 확인한 뒤 승인된 ID 집합으로 다시 시험한다. FOR_REQUIREMENT가 없거나 다른 판단이면 해당 결과를 비교에서 제거한다.
 3. C2·C3에서 하위 항목 또는 안내 구절을 빼면 누락으로 표시한다. C4에서 판단 미연결 결과는 사유가 명시된 경우에만 설명한다.
 4. C1은 실제 Requirement 노드 한 개를 공유한다.
