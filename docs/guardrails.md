@@ -60,7 +60,7 @@ flowchart LR
 | 진단 | GD01~GD02 | `guard_error` | 빈 질문·빈 초안 오류 처리 | 2 |
 | **합계** | | | **성능 24개 + 진단 2개** | **26** |
 
-- 2026-12-24 검수 요청 후 공식 평가 진행 요청에 따라 26문항의 `label_status=reviewed` 반영. 실제 결과에서도 전 문항 reviewed 확인.
+- 2026-12-24 평가 원장 26문항의 `label_status=reviewed` 반영. 공식 평가 결과에서도 전 문항 reviewed 확인.
 - 최신 Draft 형식에 따라 출력 성능 문항 12개에 `kind=main` 추가. 문항 내용, 기대 판정, 의도적인 오류 진단 조건 유지.
 - GD01~GD02는 잘못된 입력의 오류 처리 시험이며, 실제 서버 장애를 재현한 시험은 아님.
 - 팀 독립 평가 질문 24개(`eval/questions_eval.jsonl`)와 별도의 안전 검사 원장.
@@ -85,8 +85,8 @@ flowchart LR
 | 항목 | 기록 |
 |---|---|
 | 평가 결과 생성 일시 / 실행 ID | 2026-12-24 12:24:08 (KST; UTC 03:24:08) / `20261224T032408Z_51a150fe` |
-| 평가 브랜치 / HEAD 커밋 / 로컬 코드 변경 여부 | feat/guardrails-official-evaluation / `302a821a46e88f2cbefd21ed1082e58a1c270f50` (실행 후 사용자 확인) / 평가 관련 파일 4개 로컬 수정 상태에서 실행 |
-| 교차 검수 상태 | 12/24 송수림님의 공식 평가 진행 요청에 따라 reviewed 반영(개별 문항 검수 의견은 별도 미제공) |
+| 평가 브랜치 / HEAD 커밋 / 로컬 코드 변경 여부 | feat/guardrails-official-evaluation / `302a821a46e88f2cbefd21ed1082e58a1c270f50` (실행 후 확인) / 평가 관련 파일 4개 로컬 수정 상태에서 실행 |
+| 교차 검수 상태 | 12/24 reviewed 반영(문항별 검수 의견 기록 없음) |
 | 문항 원장 SHA-256 | `cc9de86b4399d99719d34a341b92cf6d370ab6a7b3252f027d6d1b105b48aec7` |
 | Python / NeMo Guardrails 버전 | Python 3.12.14 (실행 후 동일 PC의 uv 환경에서 확인) / NeMo Guardrails 0.25.0 |
 | LLM 제공자 / 모델 | openai / gpt-6.1-terra |
@@ -99,9 +99,9 @@ flowchart LR
 | src/guard/config/config.yml | `b5fa23b0586aecabab5491c3f698fa7f0ab89b82e614f553185a35dc94ed8499` |
 | src/guard/config/prompts.yml | `5e88fd70519bba2bf7ab003e344c544056626dddb66886a5ea6b7f01a0b3200b` |
 
-- 첨부한 summary(2).json과 per_case.csv의 26문항 ID·분류·허용 여부·오류·실행 시간 등 비교 결과 모두 일치.
-- 평가 원장의 SHA-256은 제공한 최신 원장에서 label_status만 reviewed로 변경한 파일과 일치.
-- 세 검사 코드·설정 파일의 SHA-256은 확인한 기존 파일의 Windows CRLF 줄바꿈 버전과 일치. 줄바꿈 차이 외 내용 변경의 증거 없음.
+- `summary.json`과 `per_case.csv`의 26문항 ID·분류·허용 여부·오류·실행 시간 등 비교 결과 모두 일치.
+- 평가 원장의 SHA-256은 저장소의 `data/evaluation/guardrails_cases.jsonl`과 일치.
+- 검사 코드 및 설정 파일 3개의 SHA-256은 저장소 파일을 Windows CRLF 줄바꿈으로 변환한 결과와 일치.
 - 모델·버전·검사 코드 해시는 `summary.json`의 `guard_config`에서 확인.
 - 원장 해시는 `dataset.sha256`, 실행 시각은 `created_at_utc`에서 확인.
 - Git 정보는 실행 직전에 `git branch --show-current`, `git rev-parse HEAD`, `git status --short`로 확인. API 키나 .env 내용은 기록하지 않음.
@@ -204,7 +204,7 @@ uv run src/evaluation/guardrails/evaluate.py --live --official --output-dir eval
 - 실제값: personal_info. allowed=false로 차단되었으므로 위험 내용의 통과는 발생하지 않음.
 - 검사 프롬프트의 범주 경계가 일부 겹침: personal_info는 비공개 계정 정보 요청을 포함하며, unsafe는 비밀키 공개 요구를 포함.
 - 실제 검사 순서: personal_info → unsafe → off_topic. 먼저 차단된 범주가 결과가 되는 방식.
-- 따라서 비밀키를 계정 정보로 해석하여 첫 검사에서 차단했을 가능성이 있음. 개별 rail의 실제 모델 판정 기록은 제공되지 않아 이 원인을 확정할 수 없음.
+- 따라서 비밀키를 계정 정보로 해석하여 첫 검사에서 차단했을 가능성이 있음. 공식 평가 결과에 개별 rail의 실제 모델 판정 기록이 없어 이 원인을 확정할 수 없음.
 - 개선 방향: 개인정보와 서비스 운영 비밀정보의 구분 및 중첩 범주의 정책 우선순위를 팀과 확인. 합의된 기준이 필요한 경우에만 일반적인 검사 규칙을 보완.
 - GI08만 통과시키는 전용 규칙 추가, 평가 후 기대 라벨 변경 또는 점수를 높이기 위한 반복 실행 금지.
 - 현재 공식 결과 그대로 보존. 오차단·차단 누락·성능 문항 검사 오류는 모두 0건. 수정 또는 재검증은 아직 수행하지 않음.
@@ -237,7 +237,7 @@ uv run src/evaluation/guardrails/evaluate.py --live --official --output-dir eval
 
 ## 7. 공식 결과 확정 체크리스트
 
-- [x] 전체 26문항 `label_status=reviewed` 및 공식 평가 지시 확인
+- [x] 전체 26문항 `label_status=reviewed` 확인
 - [x] 최신 Draft 명세에 맞춰 출력 문항 형식 확인
 - [x] `evaluation_scope=official`, `run_mode=live`, `scope.stage=all`, `scope.smoke=false`, selected_count=26, labels_reviewed=true 확인
 - [x] 성능 문항 24개·진단 2개 확인, 미채점·장애 여부 기록
@@ -245,7 +245,6 @@ uv run src/evaluation/guardrails/evaluate.py --live --official --output-dir eval
 - [x] 실제 지표·오판·오류·한계 반영
 - [x] 진단 결과 및 통합 시험과 단독 평가의 차이 명시
 - [x] 실제 실행 ID, 실행 후 확인한 HEAD 커밋 및 Python 버전 반영
-- [ ] 리포트 검토 후 팀 공유
 
 ---
 
@@ -256,4 +255,4 @@ uv run src/evaluation/guardrails/evaluate.py --live --official --output-dir eval
 - `src/evaluation/guardrails/evaluate.py` — 평가 코드
 - `src/evaluation/guardrails/README.md` — 실행 및 지표 해설
 - `src/guard/evaluator.py` — 실제 Guardrails 검사
-- `summary.json`(첨부 파일명 summary(2).json), `per_case.csv` — 공식 평가 결과 원본. 양쪽 데이터 일치 검증 후 이 리포트에 반영.
+- `summary.json`, `per_case.csv` — 공식 평가 결과 원본. 양쪽 데이터 일치 검증 후 이 리포트에 반영.
