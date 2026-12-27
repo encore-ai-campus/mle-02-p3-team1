@@ -68,6 +68,13 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - [ ] M8 발표 자료, 시연 리허설 | 12/27
 
 ## 일지
+### 12/27
+- RAGAS 0점 9문항의 판정 결과와 사건명 재채점 해석을 보완.
+
+### 12/26
+- RAGAS 0점 문항 대조와 사건명을 붙인 진단 재채점 결과를 리포트에 반영.
+- README에 수집·전처리, 이용 조건, 디버깅 사례, 질문별 검색 경로, 다음 개선 순서 추가.
+
 ### 12/25
 - Supervisor 질문 해석에 검수 사건 목록 반영, 비교 검색어 보존 및 직접 근거 부족 판정 보완.
 - 체크리스트 기반 점검 질문의 근거 충분성 판정 보완, 시연 1번 정상 답변 복구 및 전체 회귀 테스트 249개 통과.
@@ -141,6 +148,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - data/sources.jsonl
 - data/spans.jsonl
 - eval/questions_dev.jsonl
+- eval/rescore_context.py
 - eval/run_eval.py
 - 평가 질문: eval/questions_eval.jsonl
 - eval/build_questions_eval.py

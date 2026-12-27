@@ -124,6 +124,7 @@ flowchart TB
 │   ├── build_questions_eval.py   평가 질문 원장 생성
 │   ├── check_questions.py        평가 질문 검사
 │   ├── run_eval.py        RAGAS 비교 평가
+│   ├── rescore_context.py 사건명 추가 재채점(진단)
 │   └── results/           공식·예비 평가 결과 및 교차 검수 기록
 └── app.py                 Streamlit 실행 파일
 ```
@@ -316,7 +317,8 @@ RAGAS의 동일 문항(EV01) 비교 결과:
 - RAGAS 48건, trajectory 24문항 재실행 완료. 시스템 오류 0건.
 - 동일 문항(EV01) Faithfulness 0.8333 / 0.9000, Answer Relevancy 0.5878 / 0.5294(벡터 단독 / GraphRAG).
 - 동일 채점 문항이 1개이며 GraphRAG의 Faithfulness 0점 문항도 9개이므로, 전체 성능 우위를 단정할 수 없다.
-- 0점의 원인을 확인하려고 같은 답변을 근거에 사건명만 붙여 다시 채점한 결과, GraphRAG 15문항의 Faithfulness 평균은 0.2420에서 0.7639로, 0점은 9문항에서 2문항으로 바뀌었다. 공식 점수는 그대로 두었다.
+- 공식 GraphRAG Faithfulness 평균은 15문항 기준 0.2656이다. 0점 9문항을 기대 답변과 대조한 결과 충족 3건, 일부 충족 5건, 부족 1건이었다.
+- 같은 답변 15건을 다시 채점한 결과 기존 근거에서는 평균 0.2420(0점 9건), 출처가 하나로 확인된 구절에 사건명과 문서 ID를 추가한 경우 평균 0.7639(0점 2건)였다. 진단 결과는 공식 점수에 반영하지 않았다.
 
 상세 결과: [RAGAS 리포트](docs/ragas_report.md), [Trajectory 리포트](docs/trajectory.md).
 
