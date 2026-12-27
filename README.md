@@ -220,7 +220,7 @@ python -m unittest discover -s tests -p 'test_*.py'
 
 ## 8. UI 사용법
 
-1. 입력창에 AI 서비스의 도입·운영과 관련한 개인정보보호 질문을 입력한다.
+1. 왼쪽 실행 모드에서 "실제"를 고른 뒤, 개인정보보호 질문을 입력하거나 시연 질문 버튼을 누른다.
 2. 처리 결과는 다음 중 하나로 표시된다.
 
 | 표시 | 의미 |
@@ -231,8 +231,8 @@ python -m unittest discover -s tests -p 'test_*.py'
 | 보류 안내 | 판단 범위 밖, 답변 근거 없음, 처리 실패, 검사 장애 |
 | 거절 | 입력 검사에서 위험·무관 질의로 판정 |
 
-3. 문장별 인용 번호와 출처 목록을 통해 근거 doc_id 및 원문 위치를 확인한다.
-4. 검색 방식, Trace ID, trajectory를 확인하여 실행 경로와 종료 사유를 추적한다.
+3. 사건별 답변의 문장 끝에 표시된 인용 번호를 "원문 근거" 탭의 구절과 대조한다.
+4. "그래프 경로"에서 사건·요건·처분의 연결을, "실행 기록"에서 분기 기록과 Trace ID를 확인한다.
 
 ## 9. 디버깅
 
@@ -250,11 +250,7 @@ uv run src/trace/check_trace.py "Trace_ID"
 | Neo4j `db.index.vector.queryNodes` deprecated 알림 | 실행 오류가 아닌 경고인지 확인하고 최종 결과·종료 상태를 점검 |
 | Trace 미조회 | Trace ID, Langfuse 프로젝트, 전송 성공 여부 및 로컬 fallback 확인 |
 
-macOS에서 Python이 시스템 인증서를 인식하지 못하는 경우 가상환경에 truststore를 설치한다. 오류가 발생한 실행 프로세스에서 `truststore.inject_into_ssl()`을 먼저 호출하여 시스템 인증서를 사용한다.
-
-```bash
-uv pip install truststore
-```
+macOS에서는 `requirements.txt`로 truststore가 함께 설치되고, `app.py`가 시작할 때 시스템 인증서를 적용한다. 다른 스크립트를 실행하다 인증서 오류가 나면 그 프로세스에서 `truststore.inject_into_ssl()`을 먼저 호출한다.
 
 Windows 시스템 인증 및 상세 조회 방법: [적재 가이드](src/ingest/README.md), [Langfuse 추적 가이드](src/trace/README.md).
 
@@ -349,8 +345,8 @@ RAGAS의 동일 문항(EV01) 비교 결과:
 
 | 담당 | 주요 업무 |
 |---|---|
-| 송수림 | 프로젝트 기획·설계 및 통합 관리, 데이터·메타 원장, 그래프 C1~C4·Multi-hop, 검색 서브그래프, 추론·근거 검증, 인용 대조, Supervisor, Langfuse 실제 연동, RAGAS 비교 평가·리포트, README, PR 검수·병합, 발표 |
-| 백성현 | 안내서·FAQ 수집, 메타 원문 대조, 청킹·벡터 및 그래프 적재, 벡터 검색·기준선, 답변 생성, NeMo Guardrails 및 평가, Langfuse 추적 모듈·trajectory 평가, Streamlit 화면 및 연동, 타 PC 재현 |
+| 송수림 | 프로젝트 기획·설계 및 통합 관리, 데이터·메타 원장, 그래프 C1~C4·Multi-hop, 검색 서브그래프, 추론·근거 검증, 인용 대조, Supervisor, Langfuse 실제 연동, RAGAS 비교 평가·리포트, Streamlit 화면 가독성 개선·맥 실행 오류 수정, README, PR 검수·병합, 발표 |
+| 백성현 | 안내서·FAQ 수집, 메타 원문 대조, 청킹·벡터 및 그래프 적재, 벡터 검색·기준선, 답변 생성, NeMo Guardrails 및 평가, Langfuse 추적 모듈·trajectory 평가, Streamlit 기본 화면 및 연동, 타 PC 재현 |
 | 공동 | 평가 질문 각 12개, 교차 검수·고정, 통합 테스트, 담당별 오류 수정, 발표 자료 및 리허설 |
 
 상세 업무 및 완료 기준: [docs/scope_and_schedule.md](docs/scope_and_schedule.md).
@@ -370,7 +366,7 @@ RAGAS의 동일 문항(EV01) 비교 결과:
 - 개별 기업의 위법 여부나 예상 처분 금액은 판단하지 않는다.
 - 수집 이후의 법령 개정과 새 결정문은 반영되지 않는다.
 - 일부 근거는 원문 위치만 있고 청크 ID 연결이 비어 있다.
-- 최초 공식 RAGAS 비교에서 동일 문항의 유효 채점 표본이 적어 일반적인 성능 우위를 단정할 수 없다.
+- 최초·최종 공식 RAGAS 비교 모두 동일 채점 문항이 1개뿐이라 일반적인 성능 우위를 단정할 수 없다.
 
 ### 다음 개선 순서
 
