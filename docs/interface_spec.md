@@ -4,24 +4,21 @@
 
 ## 1. 공통 타입
 
-공통 타입은 `src/agent/state.py`에 정의한다. 외부 입력은 `Request`로 제한한다. 호출자가 `plan`, `stage`, `output` 등을 넘겨도 내부 상태를 지정할 수 없다.
+공통 타입은 `src/agent/state.py`에 정의한다. 외부에서는 `run(question, question_id=None)`만 호출한다. 내부 상태인 `plan`, `stage`, `output`은 받지 않는다.
 
 | 타입 | 주요 필드와 용도 |
 |---|---|
-| `Request` | 질문 `question`과 선택 항목 `question_id`, `trace_id` |
-| `Interpretation` | `intent`, `doc_id`, `req`, `issue_id`, `search_query`, `alternate_query`. 질문 해석 때 대체 질의 후보를 함께 받는다. 적합한 후보가 없으면 `None`이다. |
-| `SearchPlan` | 해석 결과에 `mode`, `template`, `round`, `reason`을 더한다. 검색 서브그래프에서 방식과 고정 쿼리를 선택한다. |
+| `SearchPlan` | 질문 해석 결과인 `intent`, `requested_parts`, `doc_id`, `req`, `issue_id`, `search_query`, `alternate_query`에 `mode`, `template`, `round`, `reason`을 더한다. 대체 질의로 쓸 후보가 없으면 `None`이다. 검색 서브그래프에서 방식과 고정 쿼리를 선택한다. |
+| `focus_terms` | `SearchPlan`의 선택 항목. 질문의 핵심 개념별 검색어 묶음이며, 직접 근거가 있는지 확인할 때 쓴다. 모델이 돌려준 형식이 불완전하면 유효한 검색어만 남기고 `focus_terms_unverified`를 표시한다. |
 | `SearchResult` | 한 회차의 검색 상태, 행, 근거, 경로, 누락 항목, 전환 및 오류 정보 |
 | `VerificationResult` | `status`, `allowed_claims`, `related_claims`, `rejected`, `missing`, `next_action`, `reason`. 다음 호출은 Supervisor가 결정한다. |
 | `AgentState` | `results`에 회차별 결과를 보존한다. `result`에는 검증에 쓸 근거를 합친다. `stage`는 직전 서브그래프, `task`는 검색 목적이다. |
 | `PublicResult` | `output`은 화면에 전달할 `FinalOutput`, `trajectory`는 내용이 제거된 분기 기록이다. 초안과 내부 검색어는 반환하지 않는다. |
 
 ```python
-from src.agent.graph import build_graph
+from src.agent.graph import run
 
-# services는 팀별 함수를 연결한 Services 인스턴스다.
-app = build_graph(services)
-result = app.invoke({"question": question, "trace_id": trace_id})
+result = run(question)
 output, trajectory = result["output"], result["trajectory"]
 ```
 
@@ -29,17 +26,16 @@ output, trajectory = result["output"], result["trajectory"]
 <summary>전체 타입 정의 보기</summary>
 
 ```python
-from typing import Literal, NotRequired, Required
+from typing import Literal, NotRequired
 
 from typing_extensions import TypedDict
 
 Mode = Literal["vector", "graph", "hybrid"]
 Template = Literal["C1", "C2", "C3", "C4"]
-Part = Literal["guidance", "checklist", "attribution", "outcome", "amount"]
 Role = Literal["위반", "위반 소지"]
 
 
-class Interpretation(TypedDict):
+class SearchPlan(TypedDict):
     intent: Literal[
         "guide",
         "case_compare",
@@ -48,17 +44,15 @@ class Interpretation(TypedDict):
         "general",
         "out_of_scope",
         "ambiguous",
-        "multi",
     ]
-    requested_parts: NotRequired[list[Part]]
+    requested_parts: list[str]  # finding, outcome, amount, check, general
+    focus_terms: NotRequired[list[list[str]]]  # 핵심 개념별 검색어
+    focus_terms_unverified: NotRequired[bool]  # 검색어 형식이 불완전함
     doc_id: str | None  # C1, C2, C4
     req: str | None  # C1. 예: "R06"
     issue_id: str | None  # C3. 예: "ISS_TRANSFER"
     search_query: str  # 벡터 검색에 쓸 문장
     alternate_query: str | None  # 재검색용 후보, 없으면 None
-
-
-class SearchPlan(Interpretation):
     mode: Mode | None
     template: Template | None
     round: int  # 1 또는 2
@@ -100,7 +94,6 @@ class SearchResult(TypedDict):
     rows: list[dict]  # 쿼리 반환 행. 4절 참고
     evidence: list[Evidence]
     paths: list[Path]
-    required_evidence_ids: NotRequired[list[str]]
     missing: list[str]  # 찾지 못한 근거·항목 ID
     fallback: str | None  # 예: "graph→vector"
     error_code: str | None  # "db_unavailable", "query_error", "bad_params"
@@ -109,8 +102,6 @@ class SearchResult(TypedDict):
 
 
 class Claim(TypedDict):
-    kind: NotRequired[Part]
-    depends_on: NotRequired[list[str]]
     claim_id: str
     text: str
     finding_id: str | None
@@ -169,7 +160,6 @@ class FinalOutput(TypedDict):
             "input_blocked",
             "out_of_scope",
             "ambiguous_target",
-            "multiple_intents",
             "insufficient_evidence",
             "conflicting_evidence",
             "citation_failed",
@@ -191,18 +181,15 @@ class Decision(TypedDict):
     round: int
 
 
-class Request(TypedDict, total=False):
-    question: Required[str]
-    question_id: str | None  # 평가 문항 ID. 일반 질문은 None
-    trace_id: str | None
-
-
 class PublicResult(TypedDict):
     output: FinalOutput
     trajectory: list[Decision]
 
 
-class AgentState(Request, total=False):
+class AgentState(TypedDict):
+    question: str
+    question_id: str | None  # 평가 문항 ID. 일반 질문은 None
+    trace_id: str | None
     input_guard: GuardResult | None
     plan: SearchPlan | None
     results: list[SearchResult]  # 라운드마다 추가
@@ -216,6 +203,8 @@ class AgentState(Request, total=False):
     result: SearchResult  # 각 회차에서 모은 근거
     task: str  # 최초 검색, 벡터 전환, 보완 검색
     stage: str  # 직전에 끝난 서브그래프
+    target: str | None  # 다음 단계
+    errors: list[str]
     failure: str | None
     attempts: int
 ```
@@ -224,7 +213,7 @@ class AgentState(Request, total=False):
 
 ### 복수 질문 확장 명세
 
-현재 구현은 `make_plan(state, svc) -> SearchPlan`으로 단일 계획을 반환한다. 확장 시 반환형은 `list[SearchPlan]`이다. 먼저 단일 계획도 길이 1인 목록으로 처리한 뒤, 한 입력을 최대 3개의 하위 질문으로 나눠 순서대로 실행한다. 다음은 확장 시 추가할 필드다.
+현재 구현은 `make_plan(state, llm) -> SearchPlan`으로 단일 계획을 반환한다. 확장 시 반환형은 `list[SearchPlan]`이다. 먼저 단일 계획도 길이 1인 목록으로 처리한 뒤, 한 입력을 최대 3개의 하위 질문으로 나눠 순서대로 실행한다. 다음은 확장 시 추가할 필드다.
 
 | 위치 | 필드와 역할 |
 |---|---|
@@ -258,14 +247,15 @@ class SubquestionOutput(TypedDict):
 
 ## 2. 함수
 
-담당은 [일정표](scope_and_schedule.md) 3절 기준이다. 파일 경로에는 연동 예정인 모듈도 포함한다.
+담당은 [일정표](scope_and_schedule.md) 4절 기준이다.
 
 다음 표는 단일 질문 구현을 기준으로 한다. 복수 질문의 변경 사항은 1절에 정리했다.
 
 | 함수 | 담당 | 파일(`src/` 아래) | 반환 |
 |---|---|---|---|
 | `check_input` | 백성현 | `guard/` | GuardResult |
-| `interpret` | 송수림 | `agent/interpret.py` | Interpretation |
+| `interpret` | 송수림 | `agent/interpret.py` | 질문 해석 결과(dict) |
+| `run` | 송수림 | `agent/graph.py` | PublicResult |
 | `make_plan` | 송수림 | `agent/graph.py` | 현재 `SearchPlan`, 확장 시 `list[SearchPlan]` |
 | `build_search(svc)` | 송수림 | `agent/search.py` | 검색 서브그래프 |
 | `vector_search` | 백성현 | `retrieval/vector.py` | SearchResult |
@@ -280,24 +270,25 @@ class SubquestionOutput(TypedDict):
 입력은 다음과 같다.
 
 ```python
+run(question, svc, question_id)
 check_input(question)
 interpret(question)
-make_plan(state, svc)
+make_plan(state, llm)
 vector_search(query, top_k, doc_types, min_score)
 graph_search(template, params, allowed_status)
 merge_results(vector, graph)
 build_claims(question, result)
-verify_claims(question, claims, result, round)
+verify_claims(question, claims, result, round, target_req, plan)
 generate_answer(question, claims, evidence)
 check_citations(draft, claims, evidence)
 check_output(draft)
 ```
 
-Supervisor의 질문 해석 함수는 `build_interpreter(model, cases)`로 만든다. `model`은 구조화 출력을 지원하는 채팅 모델, `cases`는 확인한 결정문 ID와 사례명의 사전이다. 목록에 없는 사건 번호는 검색에 쓰지 않는다. 모델에 검색 방식이나 Cypher를 선택하는 필드는 전달하지 않는다.
+질문 해석은 `interpret(question)`이 맡는다. LLM에 검수한 사건 목록을 함께 주고 JSON으로 답을 받는다. 정해진 값에 없는 사건, 요건, 쟁점 ID가 나오면 오류로 처리한다. 모델에 검색 방식이나 Cypher를 선택하는 필드는 전달하지 않는다.
 
-`build_graph(svc)`는 실행에 필요한 함수를 `Services`(`src/agent/services.py`)로 받는다. 검색 서브그래프의 `rank_evidence(question, evidence)`는 선택 항목이다. 결정문이 여러 건일 때만 호출하고 기존 근거 ID의 순서만 조정한다. 알 수 없는 ID를 추가하거나 기존 근거를 삭제하지 않는다. `merge_results`는 내부 함수다.
+`run`은 실행에 필요한 함수를 `SupervisorServices`(`src/agent/graph.py`)로 받는다. 값을 넘기지 않으면 실제 함수를 연결한다. 시험할 때는 모의 함수를 넣어 외부 API와 DB 없이 실행한다. 검색 함수는 `SearchServices`(`src/agent/search.py`)로 묶는다.
 
-`Services`에는 `record_event(event)`와 `trace_dir`도 지정할 수 있다. 질문 해석은 최초 한 번만 수행한다. 확인 질문에 대한 답이 들어오면 대상과 질문을 합쳐 별도 실행으로 시작한다. 새 실행에는 이전 검색 결과, 대체 질의, 분기 이력을 넘기지 않는다.
+`run`은 실행마다 `TraceRecorder`를 만들어 단계와 분기를 Langfuse에 기록한다. 질문 해석은 최초 한 번만 수행한다. 확인 질문에 대한 답이 들어오면 원래 질문과 합쳐 별도 실행으로 시작한다. 새 실행에는 이전 검색 결과, 대체 질의, 분기 이력을 넘기지 않는다.
 
 ### 검색 서브그래프에 넘기는 값
 
@@ -396,8 +387,7 @@ def graph_search(
 
 ### 안내 문구
 
-- `multiple_intents`는 현재 단일 질문 구현에서 범위 선택을 요청한다. 확장 후에는 대상이 명확한 복수 질문을 1절에 따라 분리한다.
-
+- 현재 구현은 복수 질문을 따로 구분하지 않고 한 질문으로 해석한다. 확장 후에는 1절에 따라 분리한다.
 - `input_blocked`: 이 서비스에서 답할 수 없는 요청입니다.
 - `out_of_scope`: 위법 여부나 예상 과징금은 판단하지 않습니다. 확인된 사례와 점검 항목은 안내할 수 있습니다.
 - `ambiguous_target`: 어떤 사건이나 서비스를 말하는지 알려 주세요.
@@ -704,9 +694,9 @@ def graph_search(
 
 ## 8. 추적 이름
 
-`check_input`과 `check_output`은 검사 함수, `input_guard`와 `output_guard`는 실행 단계 이름이다. 검색 서브그래프의 선택·조회·선별 노드는 `strategy`, `retrieve`, `rank`다.
+`check_input`과 `check_output`은 검사 함수, `input_guard`와 `output_guard`는 실행 단계 이름이다. 검색 서브그래프의 노드는 방식을 고르는 `choose`와 검색을 실행하는 `run`이다.
 
-`trajectory`에는 `rule`, `target`, `reason`, `round`만 남긴다. `round`는 완료된 검색 횟수다. `target`은 `search`, `assessment`, `response`, `__end__` 중 하나다. 예를 들어 `S03 → S04 → S12 → S04 → S10 → S13`은 한 번 재검색한 뒤 검증을 통과해 전체 답변을 작성한 경로다. 마지막 검사 통과 여부는 S13의 사유 코드로 확인한다.
+`trajectory`에는 `rule`, `target`, `reason`, `round`만 남긴다. `round`는 완료된 검색 횟수다. `target`은 `search`, `assessment`, `response`, `__end__` 중 하나다. 예를 들어 `S01 → S07 → S08 → S07 → S13`은 한 번 재검색한 뒤 종료한 경로다. 마지막 검사 통과 여부는 S13의 사유 코드로 확인한다.
 
 Langfuse 단계 이름은 `input_guard`, `supervisor`, `retrieve.vector`, `retrieve.graph`, `retrieve.merge`, `reason`, `verify`, `generate`, `cite_check`, `output_guard`로 통일한다. 함수 이름과 단계 이름은 아래처럼 대응한다.
 
@@ -721,16 +711,25 @@ Langfuse 단계 이름은 `input_guard`, `supervisor`, `retrieve.vector`, `retri
 | `check_citations` | `cite_check` |
 | `check_output` | `output_guard` |
 
-분기 번호는 실행 기록과 같은 S01~S13을 쓴다.
+실제 실행에서 기록하는 분기 번호는 다음과 같다.
+
+| 번호 | 시점 |
+|---|---|
+| S01 | 질문 해석 |
+| S04 | 그래프 검색 실패 뒤 벡터 전환 |
+| S07 | 근거 검증 뒤 답변, 보완, 보류 결정 |
+| S08 | 보완 검색 요청 |
+| S13 | 최종 종료 |
 
 실행 기록에는 원문·질문·생성 초안·외부 예외 전문을 넣지 않는다. 추적 전송에 실패하면 허용된 메타데이터만 로컬에 기록한다. 기록 실패로 사용자 응답을 바꾸지 않는다.
 
 ## 9. 계약 시험
 
-`tests/test_supervisor.py`는 7절의 네 JSON 예시를 그래프 검색, 벡터 검색, 정상 답변, 보류 순으로 읽는다. 이 예시는 형식과 분기를 검증하기 위한 고정 입력이다. `tests/test_supervisor_review.py`에서는 ID 누락, 의존 주장 제거, 회차별 오류 보존, 확인 질문 이후 상태 초기화와 추적 장애를 검사한다.
+`tests/test_supervisor.py`는 모의 함수로 다음을 확인한다.
 
-```bash
-python -m pytest -q tests/test_supervisor.py tests/test_supervisor_review.py
-```
+- 인용 대조: 금액, 문서, 위반 소지 표현이 근거와 다르면 실패
+- 분기: 입력 차단, 판단 범위 밖, 그래프 0건일 때 벡터 전환, DB 장애, 대체 질의가 없을 때의 종료
+- 실패 처리: 질문 해석 실패, 생성 실패, 인용 불일치, 출력 차단
+- 공개 결과: 인용 번호와 분기 기록 반환
 
-실행 범위와 결과는 [검사 리포트](guardrails.md)와 [실행 경로](trajectory.md)에 기록한다.
+실행 명령은 `python -m unittest tests.test_supervisor -v`이고, 전체 테스트는 README 7-4절의 명령으로 실행한다.

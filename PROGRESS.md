@@ -63,11 +63,26 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - [x] M8 Streamlit 화면 구현·단위 테스트·모의 시연 | 12/22
 - [x] M8 Streamlit 실제 Supervisor 연동 | 12/23
 - [x] M8 시연 질문 5개 통합 테스트 | 12/23
+- [x] M8 Streamlit 화면 가독성 개선·맥 실행 오류 수정 | 12/26
 - [x] M8 README 확정 | 12/26
 - [x] M8 다른 컴퓨터에서 설치·실행·평가 재현 | 12/26
 - [ ] M8 발표 자료, 시연 리허설 | 12/27
 
 ## 일지
+
+### 12/27
+- 그래프 스키마 문서의 제약 이름을 적재 코드와 맞추고, C1 검색 경로 확인 결과와 기대값을 구분.
+- RAGAS 0점 9문항의 판정 결과와 사건명 재채점 해석을 보완.
+- README의 화면 사용법, 역할, 맥 인증서 안내를 개선된 화면 기준으로 수정.
+- 추가 확인 질문 뒤 시연 버튼 표시 오류와 데모 유형 변경 시 이전 답변이 남는 문제 수정, 화면 단위 테스트 27개 통과 확인.
+
+### 12/26
+- 아키텍처·함수 명세·그래프 스키마 문서와 환경 설정 예시를 최종 코드 기준으로 정정.
+- 교차 검수 문서의 남은 확인 항목 정리.
+- RAGAS 0점 문항 대조와 사건명을 붙인 진단 재채점 결과를 리포트에 반영.
+- README에 수집·전처리, 이용 조건, 디버깅 사례, 질문별 검색 경로, 다음 개선 순서 추가.
+- Streamlit 화면 가독성 개선, 시연 질문 버튼 추가, 맥 환경의 인증서 문제로 생긴 Neo4j 연결 오류 수정.
+
 ### 12/25
 - Supervisor 질문 해석에 검수 사건 목록 반영, 비교 검색어 보존 및 직접 근거 부족 판정 보완.
 - 체크리스트 기반 점검 질문의 근거 충분성 판정 보완, 시연 1번 정상 답변 복구 및 전체 회귀 테스트 249개 통과.
@@ -141,11 +156,17 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - data/sources.jsonl
 - data/spans.jsonl
 - eval/questions_dev.jsonl
+- eval/rescore_context.py
 - eval/run_eval.py
 - 평가 질문: eval/questions_eval.jsonl
 - eval/build_questions_eval.py
 - eval/check_questions.py
 - eval/results/crosscheck_1223.md
+- eval/results/guardrails/live/
+- eval/results/ragas/diagnostic/
+- eval/results/ragas/live/
+- eval/results/trajectory/live/
+- eval/results/vector_baseline/live/
 - src/agent/
 - src/evaluation/
 - src/generation/
@@ -165,8 +186,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - src/trace/README.md
 - src/ui/README.md
 - src/evaluation/README.md
+- src/evaluation/trajectory/README.md
 - src/evaluation/guardrails/README.md
 - Guardrails: docs/guardrails.md
 - Trajectory: docs/trajectory.md
-- eval/results/trajectory/live/
-- src/evaluation/trajectory/README.md
