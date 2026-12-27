@@ -3,7 +3,7 @@
 - 목적: 하나의 실행에서 질문 검사, 검색, 검증, 생성, 종료까지 어떤 단계를 거쳤는지 메타데이터만 기록.
 - 기준: 최신 팀 `docs/interface_spec.md` 1·2·8절, `docs/architecture.md` 3.4·8절 (main 3ab88af).
 - 구현 위치: `src/trace/`. 기존 `src/observability/`의 import 및 실행 명령도 호환용으로 유지.
-- Supervisor 전체 동작이 아직 main에 반영되지 않았으므로 본 모듈은 실행 추적 기능 및 이벤트 연결점의 구현. 실제 Services에서 발행하는 이벤트의 상세 스키마·사유 코드와 연동 시험은 팀 구현 후 확정 필요.
+- 실제 Supervisor(`src/agent/graph.py`)와 연결되어 단계별 실행을 기록한다.
 
 ## 1. 파일 구성
 
@@ -23,7 +23,7 @@
 flowchart TD
     A["Request: question_id / trace_id"] --> B["TraceRecorder: 요청별 한 개"]
     B --> C["Supervisor와 Subgraph 실행"]
-    C --> D["Services.record_event(event)"]
+    C --> D["TraceRecorder.record_event(event)"]
     D --> E["허용된 메타데이터만 선택"]
     E --> F["동일 Trace에 하위 Span 저장"]
     C --> G["최종 FinalOutput"]
@@ -65,43 +65,18 @@ trace = TraceRecorder(
 | `trace_id` | 외부 Request의 선택 필드 | str 또는 None. 유효한 32자리 16진수 ID는 그대로 연결 |
 | `question_id` | 팀의 평가 질문·진단 원장 | str 또는 None. 실제 원장에 있는 ID만 기록 |
 | `trace_dir` | 운영자가 정한 로컬 기록 디렉터리 | Path, str 또는 None. 기본 저장소 루트 .local |
-| `record_event` | 생성한 TraceRecorder 인스턴스 | 호출 가능한 함수. Services에 연결 |
+| `record_event` | 생성한 TraceRecorder 인스턴스 | 호출 가능한 함수. `src/agent/graph.py`에서 호출 |
 
 - 외부 Trace ID가 없거나 형식이 유효하지 않으면 새 32자리 ID 발급. 0만 있는 ID 불허. 대문자는 소문자로 정규화.
 - 발급된 `trace.trace_id`를 실제 Request 및 반환 FinalOutput에서 같은 값으로 사용. 확인 질문의 후속 요청은 별도 새 실행.
 - 실제 코드에서는 raw request 전체를 이벤트로 보내지 않음.
 
-### 3.2 Supervisor의 Services 연결 예시
+### 3.2 Supervisor 연결
 
-아래 예시는 공식 Supervisor와 Services가 반영된 뒤 연결할 위치를 설명하기 위한 코드. Services에 필요한 다른 함수 및 정확한 이벤트 발생 지점은 송수림님 구현에 따름.
-
-```python
-# 요청마다 실행
-with TraceRecorder(
-    trace_id=request.get("trace_id"),
-    question_id=request.get("question_id"),
-    trace_dir=trace_dir,
-) as trace:
-    # Services의 나머지 필수 호출 함수는 팀 구현에 맞게 전달
-    services = Services(..., record_event=trace.record_event, trace_dir=trace_dir)
-    app = build_graph(services)
-    result = app.invoke({
-        "question": request["question"],
-        "question_id": request.get("question_id"),
-        "trace_id": trace.trace_id,
-    })
-    output = result["output"]
-    trace.close(
-        output["status"],
-        reason=output.get("reason"),
-        rounds=output.get("rounds"),
-    )
-
-# output["trace_id"]가 trace.trace_id와 일치하는지 통합 테스트에서 확인
-```
+실제 연결은 `src/agent/graph.py`에 있다. `run()`이 `TraceRecorder`를 만들고 단계마다 `record_event`를 호출한다.
 
 - 공식 명세의 PublicResult에는 output 및 trajectory 포함. 원문·질문·초안·검색어를 trace에 전달하지 않음.
-- 아래 `record_event`는 최신 명세가 지정한 콜백 이름을 구현하되, 세부 단계 이벤트 필드 정의는 아직 공개된 공식 Services가 없으므로 **제안한 연결 형식**. 팀과 합의할 사항.
+- `record_event`는 명세가 정한 콜백 이름을 따른다.
 - 이벤트가 이미 기록된 경우 PublicResult.trajectory를 다시 넣지 않아 중복 기록을 방지.
 
 ### 3.3 이벤트 형식
@@ -205,7 +180,7 @@ LANGFUSE_BASE_URL=기존_Langfuse_주소
 uv run src/trace/langfuse_trace.py --test
 ```
 
-정상 결과: 20개 테스트 통과.
+정상 결과: 22개 테스트 통과.
 
 - 기존 ID·단계·전송·fallback·업무 예외 동작.
 - 외부 Trace ID·평가 ID, 분기 콜백, 단계 기록 순서, 회차, 생성 횟수.
@@ -270,13 +245,17 @@ uv run src/observability/langfuse_trace.py --demo
 uv run src/observability/check_trace.py "출력된_Trace_ID"
 ```
 
-## 7. 검증 현황 및 남은 작업
+## 7. 검증 현황
 
 2026-12-22:
-- 새 추적 단위 테스트 20개 통과. 이전 경로의 --test도 20개 통과.
-- 최신 답변 생성 수정본을 함께 적용한 전체 회귀 테스트 100개 통과 (추적 테스트 20개 포함).
+- 새 추적 단위 테스트 20개 통과. 이전 경로의 --test도 20개 통과(현재 추적 테스트는 22개).
+- 최신 답변 생성 수정본을 함께 적용한 전체 회귀 테스트 100개 통과(최종 main 전체 회귀는 251개 통과).
 - 실제 main 원장 대조 및 로컬 데모 18개 Span 조회 성공.
-- 모의 원격 수집·조회 시험 통과. 이번 수정본의 실제 원격 서비스 호출은 아직 미실행 (.env 미보유).
-- 기존 수정 전 버전은 사용자 환경에서 실제 전송 및 동일 Trace ID 조회 성공한 기록이 있었음. 수정본은 사용자 환경에서 다시 확인.
-- 공식 Services의 event 상세 구조 및 사유 코드, trace_id 일치, 모든 실행 단계의 호출 여부, 모델 로그 비노출은 전체 Supervisor 반영 후 통합 검증.
-- 실패 사례의 실제 수정 전후 기록은 팀의 docs/trajectory.md에 추후 작성.
+- 모의 원격 수집·조회 시험 통과.
+- 실제 전송 및 동일 Trace ID 조회에 성공함(수정 전 버전 기준).
+
+최종 코드 검수(2026-12-27):
+- 실제 Supervisor(`src/agent/graph.py`)와 연결되어 있으며, 실행 단계마다 기록이 남는다.
+- 추적 단위 테스트는 22개이며 분기 기록, 단계 순서, 민감정보 비노출을 검사한다.
+- Langfuse 서버에서 Trace와 단계별 Observation이 조회된다.
+- 실행별 Trace ID와 실패 사례의 수정 전후 기록은 [trajectory 리포트](../../docs/trajectory.md)에 있다.

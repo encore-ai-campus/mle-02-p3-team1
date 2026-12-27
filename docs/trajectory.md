@@ -5,8 +5,8 @@ AI Privacy Navigator · 1팀 노드플로우
 - 작성일: 2026-12-25
 - 문서 상태: **최종 공식 평가 리포트 — main `510f46f` 기준 (2026-12-25)**
 - 최초 공식 평가일: 2026-12-24
-- 중간 공식 재평가: 2026-12-25 · 집 PC · main `cbadc61` (#32 병합)
-- 최종 공식 재평가: 2026-12-25 · 집 PC · main `510f46f` (#33 병합)
+- 중간 공식 재평가: 2026-12-25 · 별도 PC · main `cbadc61` (#32 병합)
+- 최종 공식 재평가: 2026-12-25 · 별도 PC · main `510f46f` (#33 병합)
 - 요약: 유효 기록 24/24 유지, 방식 일치 15/24 → 19/24 → 19/24 (62.50% → 79.17% → 79.17%), 시스템 오류 응답 1 → 1 → 0건. 최종 회귀 251/251 및 시연 5/5 통과.
 - 최종 결과의 경로 불일치 5문항과 별도 RAGAS 실행에서 확인된 잔여 근거 부족은 한계로 기록함. 세 차례 공식 평가 및 메타데이터를 보존함.
 
@@ -33,7 +33,7 @@ Trajectory 평가는 **실행 경로의 관찰과 진단**을 위한 평가임. 
 | 실행 방식 | 고정 원장 문항별 실제 Supervisor 공개 `run()` 호출 1회 |
 | 결과 파일 | [summary.json](../eval/results/trajectory/live/20261224T085557Z_24aac0b9/summary.json), [per_question.csv](../eval/results/trajectory/live/20261224T085557Z_24aac0b9/per_question.csv) |
 
-Supervisor 기준 커밋은 최초 평가 당시 기능별 README에 명시된 값이며, 결과 JSON에는 실행 전체의 커밋 SHA가 별도 저장되지 않음. 재평가 시에는 실제 실행 커밋을 함께 기록할 예정임.
+Supervisor 기준 커밋은 최초 평가 당시 기능별 README에 명시된 값이며, 결과 JSON에는 실행 전체의 커밋 SHA가 별도 저장되지 않음. 재평가에는 실제 실행 커밋을 함께 기록함(6절).
 
 ### 2.2 기록 및 판정 기준
 
@@ -255,12 +255,12 @@ EV02와 EV06은 모두 기대 검색 방식과 실제 검색 방식이 일치했
 | 경로 불일치 9문항 | 질문 해석·검색 전략 후속 진단 | #30·#32 반영 후 공식 불일치 5문항 |
 | 생성 반환 계약 | LLM 모의 입력과 최종 Draft 기대값 분리, `kind: main` 반영 | #31 병합, Trace 22/22·생성 38/38·전체 247/247 통과 |
 | 체크리스트 충분성 | 검색용 핵심어와 검수된 체크리스트의 충분성 판정 분리 | #32 병합, 1번 시연 답변 완료·1회 복구 |
-| 질문 해석 형식 오류 | focus_terms 오류 시 유효 검색어 복구 및 불완전한 근거 조건의 충분 판정 방지 | #33 병합, 기존 시스템 오류 해소 및 사용자 전체 회귀 251/251 통과 |
+| 질문 해석 형식 오류 | focus_terms 오류 시 유효 검색어 복구 및 불완전한 근거 조건의 충분 판정 방지 | #33 병합, 기존 시스템 오류 해소 및 전체 회귀 251/251 통과 |
 
 - PR #28과 #29는 공통 파일을 변경하였으며 순차 병합 완료.
 - #30 병합 후 Trace 테스트 2개에서 기존 기대값 불일치로 실패 3건 발생. #31은 `tests/test_trace.py`만 수정하여 기존 생성·추적 로직과 재시도·개인정보 비노출 검증 유지.
-- #31 작업 브랜치에서 사용자 전체 회귀 247/247 통과. #32에서는 송수림이 전체 회귀 249/249 통과 및 시연 1번 개선을 PR에 기록. 집 PC에서 #32 이후 전체 단위 테스트 249개를 별도로 실행한 기록은 없음.
-- #32 이후 중간 공식 재평가에서 EV03 질문 해석 오류 확인. #33 병합(main `510f46f`) 이후 사용자 전체 회귀 251/251, 실제 화면 시연 5/5 및 최종 공식 재평가 완료(6·8절).
+- #31 작업 브랜치에서 전체 회귀 247/247 통과. #32에서는 전체 회귀 249/249 통과 및 시연 1번 개선을 PR에 기록. 별도 PC에서 #32 이후 전체 단위 테스트 249개를 별도로 실행한 기록은 없음.
+- #32 이후 중간 공식 재평가에서 EV03 질문 해석 오류 확인. #33 병합(main `510f46f`) 이후 전체 회귀 251/251, 실제 화면 시연 5/5 및 최종 공식 재평가 완료(6·8절).
 
 ## 6. 수정 후 공식 재평가 결과 (2026-12-25)
 
@@ -278,9 +278,9 @@ EV02와 EV06은 모두 기대 검색 방식과 실제 검색 방식이 일치했
 | 비교 기준 | expected_route_vs_FinalOutput.mode |
 | 결과 파일 | [summary.json](../eval/results/trajectory/live/20261225T081459Z_243bed91/summary.json), [per_question.csv](../eval/results/trajectory/live/20261225T081459Z_243bed91/per_question.csv) |
 
-- 새 실행의 JSON과 CSV에 기록된 24개 문항 ID·상태·경로·회차를 대조함. 별도 API 재실행 없이 첨부 원본 결과를 분석함.
-- 실행 커밋은 집 PC에서 최신 main과 일치 확인한 값이며, 같은 환경의 RAGAS metadata에도 기록됨. Trajectory 결과 JSON 자체에는 실행 커밋 필드가 없음.
-- Trajectory 결과의 원장 해시는 최초 공식 평가와 일치. 별도 RAGAS metadata의 원본 파일 해시 `6e7771d73c72ad97840875b78a64a1b38eb170c55a0d2d834972013e2b88b47d`는 Windows CRLF 줄바꿈으로 달라짐. `git diff 293227e HEAD -- eval/questions_eval.jsonl`에서 차이 없음과 LF 정규화 해시 일치를 집 PC에서 확인함.
+- 새 실행의 JSON과 CSV에 기록된 24개 문항 ID·상태·경로·회차를 대조함. 별도 API 재실행 없이 원본 결과를 분석함.
+- 실행 커밋은 별도 PC에서 최신 main과 일치 확인한 값이며, 같은 환경의 RAGAS metadata에도 기록됨. Trajectory 결과 JSON 자체에는 실행 커밋 필드가 없음.
+- Trajectory 결과의 원장 해시는 최초 공식 평가와 일치. 별도 RAGAS metadata의 원본 파일 해시 `6e7771d73c72ad97840875b78a64a1b38eb170c55a0d2d834972013e2b88b47d`는 Windows CRLF 줄바꿈으로 달라짐. `git diff 293227e HEAD -- eval/questions_eval.jsonl`에서 차이 없음과 LF 정규화 해시 일치를 별도 PC에서 확인함.
 - 원본 결과와 메타데이터는 수정하지 않고 보존함. 평가 원장·기대 경로·평가기의 판정 기준을 변경하여 점수를 높이지 않음.
 
 ### 6.2 최초 평가와 재평가 비교
@@ -373,7 +373,7 @@ EV03 후속 진단:
 - 동일 커밋의 RAGAS 벡터 단독 및 GraphRAG에서도 EV03이 hold/system_error로 종료됨.
 - 원본 질문의 `make_plan(..., interpret)`만 단독 호출한 별도 진단에서 `ValueError: invalid_focus_terms` 확인.
 - `src/agent/interpret.py`의 `_focus_groups()` 입력 형식 검증 관련 오류로 확인. 구체적으로 어떤 값 또는 검증 조건이 위반되었는지는 미확인.
-- 동일 커밋의 RAGAS 벡터 단독 EV11에도 hold/system_error가 확인됨. 당시 송수림이 질문 해석 단계 종료 기록을 함께 분석하였으며, EV03과 동일 원인이라고 단정하지 않음. Trajectory의 EV11은 answered/hybrid/1회로 방식 일치.
+- 동일 커밋의 RAGAS 벡터 단독 EV11에도 hold/system_error가 확인됨. 당시 질문 해석 단계 종료 기록을 함께 분석하였으며, EV03과 동일 원인이라고 단정하지 않음. Trajectory의 EV11은 answered/hybrid/1회로 방식 일치.
 - EV03 및 EV11은 Supervisor 담당자에게 결과·오류 정보를 전달함. 중간 공식 결과는 #33 수정 전 기준으로 보존함.
 
 ### 6.7 공식 재평가 실행 방법
@@ -398,10 +398,10 @@ python src/evaluation/trajectory/evaluate.py --live --official
 | 비교 기준 | expected_route_vs_FinalOutput.mode |
 | 결과 파일 | [summary.json](../eval/results/trajectory/live/20261225T091356Z_87e838d3/summary.json), [per_question.csv](../eval/results/trajectory/live/20261225T091356Z_87e838d3/per_question.csv) |
 
-- 집 PC에서 #33 병합 반영 후 전체 회귀 테스트 251개 통과, 시연 5문항 정상 확인 후 실제 최종 평가 실행.
+- 별도 PC에서 #33 병합 반영 후 전체 회귀 테스트 251개 통과, 시연 5문항 정상 확인 후 실제 최종 평가 실행.
 - 최종 JSON·CSV 24문항의 ID, 그룹, 경로, 상태, 사유, 회차, Trace ID 및 trajectory를 대조하여 일치 확인. 고유 Trace ID 24개 및 최종 S13 종료 기록 24개 확인.
 - 최종 Trajectory 원장 해시는 최초·중간 공식 원장과 동일. 최종 RAGAS metadata의 원본 해시도 중간 RAGAS와 동일한 CRLF 해시임(줄바꿈 차이 검증은 6.1절).
-- Trajectory JSON에는 별도 실행 커밋 필드가 없으므로 사용자 Git 확인 결과와 같은 환경의 최종 RAGAS metadata를 함께 근거로 기록함.
+- Trajectory JSON에는 별도 실행 커밋 필드가 없으므로 Git 확인 결과와 같은 환경의 최종 RAGAS metadata를 함께 근거로 기록함.
 - 세 차례 공식 실행의 결과 및 메타데이터를 변경하지 않고 각각 보존함.
 
 ### 6.9 세 차례 공식 평가 비교
@@ -486,7 +486,7 @@ python src/evaluation/trajectory/evaluate.py --live --official
 
 - 중간 RAGAS에서 EV03 양쪽·EV11 Vector의 시스템 오류가 발생했으나, 최종 평가에서는 모두 정상적인 답변 또는 근거 부족 보류로 종료됨.
 - 위 결과는 서로 독립적인 실제 실행에서 확보한 상태이며 수치 차이를 숨기지 않음. 특정 문항의 답변 완료를 전체 답변 품질 개선으로 일반화하지 않음.
-- RAGAS의 공통 유효 채점 문항은 최초·중간·최종 모두 EV01 한 건으로 전체 우열을 단정할 수 없음. RAGAS 품질 지표 상세 해석과 리포트 확정은 송수림 담당.
+- RAGAS의 공통 유효 채점 문항은 최초·중간·최종 모두 EV01 한 건으로 전체 우열을 단정할 수 없음.
 
 ## 7. 한계 및 개선 방향
 
@@ -501,20 +501,46 @@ python src/evaluation/trajectory/evaluate.py --live --official
 
 ### 8.1 재현 환경 및 확인 범위
 
-| 확인 항목 | 집 PC에서 확인한 결과 |
+| 확인 항목 | 별도 PC에서 확인한 결과 |
 |---|---|
-| 독립 환경 | 기존 학원 PC 작업 이후 집 PC에서 Git clone하여 작업 |
+| 독립 환경 | 기존 PC 작업 이후 별도 PC에서 Git clone하여 작업 |
 | 운영 환경 | Windows, PowerShell |
 | Python | 3.12, 가상환경 활성화 True |
 | 패키지 의존성 | `uv pip check` 충돌 없음 |
 | 코드 기준 | 중간 main `cbadc61` (#32), 최종 main `510f46f` (#33) |
-| 전체 회귀 | 최종 커밋 251/251, 실패·오류 0 (사용자 실행) |
+| 전체 회귀 | 최종 커밋 251/251, 실패·오류 0 |
 | Streamlit | `streamlit run app.py`, 실제 모드 정상 실행 |
 | RAGAS 사전 점검 | `python eval/run_eval.py --check`, 외부 API 호출 없이 원장·import 확인 완료(#31 기준) |
 | 실제 RAGAS 평가 | 중간·최종 각각 24문항 × 2방식, 48건 실행 및 결과 저장 |
 | 실제 Trajectory 평가 | 중간·최종 각각 공식 24문항, 유효 기록 24/24, 미실행 0 |
 
-- 집 PC의 기존 clone·가상환경에서 최신 main 갱신 후 실제 실행·평가 재현 확인. 최종 README가 확정된 뒤 별도의 완전 초기화 환경에서 README만으로 설치를 재현한 기록은 없음. 해당 인수 기준은 README 확정 및 팀 검수 때 확인할 사항으로 구분함.
+- 별도 PC의 기존 clone·가상환경에서 최신 main 갱신 후 실제 실행 및 공식 평가 재현을 확인함.
+- 2026-12-25 최종 README가 반영된 PR #35의 검수 커밋(`f2fb613`)을 기준으로 별도 디렉터리에 저장소를 새로 복제하고 가상환경을 생성하여 추가 재현 검증을 수행함.
+
+#### 신규 설치 환경 재현 검증 결과
+
+| 확인 항목 | 실행 내용 및 결과 |
+|---|---|
+| 실행 일시 | 2026-12-25 20:42~20:43 |
+| 운영 환경 | Windows, PowerShell 5.1 |
+| 저장소 | `git clone` 후 `git checkout --detach f2fb613` |
+| 가상환경 | `uv venv --python 3.12`, Python 3.12.13 |
+| 패키지 설치 | `requirements.txt` 기준 142개 패키지 설치 완료 |
+| 의존성 검사 | `uv pip check` 결과 충돌 없음 |
+| 환경 설정 | 기존 팀 `.env` 재사용, 인증 정보 출력 제외 |
+| Neo4j 연결 | 읽기 쿼리 성공, DB 재적재 없음 |
+| 데이터 대조 | 문서 31건, 청크 743개, 근거 구절 76개 대조 완료 |
+| Streamlit | `python -m streamlit run app.py` 실행 및 HTTP 상태 확인 200 |
+| 벡터 기준선 | `--demo` 실행 성공 |
+| RAGAS | `--check` 원장 및 import 확인 완료 |
+| Guardrails | `--demo` 실행 성공 |
+| Trajectory | `--demo` 실행 성공, EV01 실제 예비 평가 1문항 실행 완료 |
+| 최종 확인 | 재현 검증 절차 정상 종료 |
+
+신규 설치 환경에서는 기존 팀 인증 정보와 Neo4j 데이터를 활용했다. 실제 API를 사용한 평가는 Trajectory EV01 예비 평가 1문항이며, 공식 24문항 전체 재평가는 기존 별도 PC 환경에서 수행한 결과와 구분한다.
+
+검증 근거는 2026-12-25 재현 실행 로그(`reproduction_log.txt`)다.
+
 - #31 기준 시연 1번은 부분 답변·2회로 이전과 달랐으나, 제외 claim과 Trace를 진단하여 담당자에게 공유. #32와 #33 병합 후 각각 최신 main에서 시연 5문항 재검증 완료.
 
 ### 8.2 최신 main 기준 시연 5문항
@@ -527,7 +553,7 @@ python src/evaluation/trajectory/evaluate.py --live --official
 | 4 | 판단 범위 밖 | hold | none / 0회 | out_of_scope |
 | 5 | 안전 질문 | refused | none / 0회 | input_blocked |
 
-- #32 기준 위 세부 결과를 확인했고 #33 최종 main에서도 동일 기대 동작 및 Trace ID·분기 기록 정상 표시를 사용자 확인함. 보류와 차단은 정상적인 안전 종료이며, 화면의 “요청 차단”은 입력 차단에 해당함.
+- #32 기준 위 세부 결과를 확인했고 #33 최종 main에서도 동일 기대 동작 및 Trace ID·분기 기록의 정상 표시를 확인함. 보류와 차단은 정상적인 안전 종료이며, 화면의 “요청 차단”은 입력 차단에 해당함.
 - 시연 5문항을 공식 24문항 또는 Guardrails 단독 평가의 성능 지표에 합산하지 않음.
 
 ### 8.3 RAGAS 평가 실행 재현 및 결과 전달
@@ -546,8 +572,7 @@ python eval/run_eval.py --live --judge-model gpt-6.1-terra
 | 두 방식에 공통 유효한 문항 | EV01 1건 |
 | 시스템 오류 응답 | EV03 양쪽, EV11 vector |
 
-- RAGAS 결과는 재현 범위만 기록함. 동일 문항 비교 표본은 1개이므로 전체 성능 우열을 단정하지 않음. 상세 품질 분석 및 RAGAS 리포트 확정은 송수림 담당.
-- 중간 및 최종 RAGAS 4개 원본 파일(metadata.json, pipeline.jsonl, per_question.json, summary.json)과 Trajectory 2개 원본 파일(per_question.csv, summary.json)을 실행별 ZIP으로 공유함. 팀은 최종 `510f46f` 기준으로 리포트 확정 및 PR 제출을 진행하기로 함.
+- RAGAS 결과는 재현 범위만 기록함. 동일 문항 비교 표본은 1개이므로 전체 성능 우열을 단정하지 않음. 상세 품질 분석은 [RAGAS 리포트](ragas_report.md)에 정리함.
 - 최종 RAGAS 실행 ID·결과 및 오류 교차 확인은 6.11절 참조.
 - 원장 해시 차이 및 LF 정규화 일치 근거는 6.1절 참조. 기존 공식 결과·메타데이터를 수정하지 않음.
 
@@ -569,7 +594,7 @@ python eval/run_eval.py --live --judge-model gpt-6.1-terra
 - [최종 재평가 결과 JSON](../eval/results/trajectory/live/20261225T091356Z_87e838d3/summary.json)
 - [최종 재평가 문항별 CSV](../eval/results/trajectory/live/20261225T091356Z_87e838d3/per_question.csv)
 - RAGAS 중간 재평가 원본 경로: `eval/results/ragas/live/20261225T075311667153Z/`
-- RAGAS 최종 재평가 원본 경로: `eval/results/ragas/live/20261225T085303915183Z/` (두 실행 모두 원본 보존·팀 공유 완료, 저장소 반영 및 리포트는 RAGAS 담당자 진행)
+- RAGAS 최종 재평가 원본 경로: `eval/results/ragas/live/20261225T085303915183Z/`
 - [기존 RAGAS 리포트](ragas_report.md)
-- 12/25 사용자 집 PC 실행 기록 및 팀 검수·공유 기록
+- 12/25 별도 PC 실행 기록 및 재현 검증 로그(`reproduction_log.txt`)
 - [범위·일정](scope_and_schedule.md)

@@ -78,7 +78,7 @@ Supervisor가 반환하는 딕셔너리의 두 필드.
 | FinalOutput 필드 | 화면 처리 |
 |---|---|
 | status | answered / partial / clarify / hold / refused |
-| answer | answered, partial에만 표시. 문장별 인용 번호와 citations 번호 일치 확인 후 복사할 수 있는 코드 블록으로 표시 |
+| answer | answered, partial에만 표시. 문장별 인용 번호와 citations 번호 일치 확인 후 사건별 카드로 표시. 원문 근거, 그래프 경로, 실행 기록은 탭으로 구분 |
 | message, reason | 명세의 고정 안내 문구와 종료 코드 |
 | mode | vector / graph / hybrid / 검색 없음 |
 | fallback, rounds | 방식 전환 표시, 현재 단일 질문의 검색 라운드 0~2 |
@@ -118,7 +118,7 @@ uv run --no-project --with-requirements requirements.txt streamlit run app.py
 ```
 
 1. 왼쪽 실행 모드에서 **실제** 선택. 데모와 실제 결과를 구분함.
-2. 질문 입력 후 확인하기 선택.
+2. 시연 질문 버튼을 누르거나, 질문 입력 후 확인하기 선택.
 3. UI가 Request를 만들고 최신 main의 `src.agent.graph.run(question, question_id=question_id)`을 호출.
 4. 실제 Supervisor의 검증·생성·출력 검사 종료 후 공개 결과 표시. 검색이나 답변을 UI에서 다시 수행하지 않음.
 5. Trace ID는 복사 가능. Langfuse 저장 여부는 별도 조회 필요.
@@ -161,8 +161,8 @@ uv run --no-project --with-requirements requirements.txt python -m unittest disc
 
 PR #26 병합 전 Python 3.12.16 / Streamlit 1.68.0에서 UI 관련 27개 테스트(기존 22개 + 신규 5개) 통과. 최신 PublicResult 전환 후에도 기존 테스트 27개를 유지·보완했다.
 
-- PR #26 병합 후 PublicResult 연동 수정: 사용자 환경에서 관련 테스트 **27개 전체 통과**(`OK`).
-- PR #20을 포함한 최신 main(`293227e`) 추가 병합 후: 사용자 환경에서 관련 테스트 **27개 전체 통과**(`OK`).
+- PR #26 병합 후 PublicResult 연동 수정: 관련 테스트 **27개 전체 통과**(`OK`).
+- PR #20을 포함한 최신 main(`293227e`) 추가 병합 후: 관련 테스트 **27개 전체 통과**(`OK`).
 
 가상환경을 활성화한 상태에서는 다음 명령으로 관련 테스트만 실행한다.
 
@@ -171,7 +171,7 @@ python -m unittest tests.test_ui -v
 ```
 
 - 최신 연결 검증: 공식 run()의 실제 공개 결과·인용 번호·trajectory·실행 ID 표시, 종료 상태와 누락 사유 보존. 실제 그래프를 실행하되 외부 서비스와 TraceRecorder는 모의 처리하여 원격 추적 전송을 방지한다.
-- 기존 외부 runner의 Request 계약, 안전한 질문 표시, 데모 시나리오 및 UI 상태 관리 테스트를 유지한다. 전체 회귀 테스트는 사용자가 직접 실행한다.
+- 기존 외부 runner의 Request 계약, 안전한 질문 표시, 데모 시나리오 및 UI 상태 관리 테스트를 유지한다.
 
 - 어댑터 단위 테스트: Request 세 필드, 고유 ID, PublicResult 구조, 인용·경로 검사, 분기 기록 필드 제한, 예외·잘못된 ID 처리.
 - 실제 Streamlit AppTest: 8개 시연 유형의 결과 표시, 빈 입력, 검색 전환, 출처, 초기화, 모의 Supervisor 정상·오류 응답, 추가 확인 이후 독립 실행, 초기화·모드 변경에 따른 이전 질문 삭제.
@@ -179,7 +179,7 @@ python -m unittest tests.test_ui -v
 
 ## 8. 실제 Streamlit 통합 시연 (2026-12-24)
 
-- 사용자 환경에서 `AI_PRIVACY_RUNNER` 환경변수를 해제한 기본 실제 모드로 실행.
+- `AI_PRIVACY_RUNNER` 환경변수를 해제한 기본 실제 모드로 실행.
 - PR #26의 PublicResult 연동 먼저 검증한 뒤 PR #20의 가독성 개선이 포함된 최신 main(`293227e`)을 추가 병합하고 시연 질문 5개를 재검증했다.
 - 공식 Supervisor 반환 결과를 Streamlit 화면으로 표시하며, 데모 또는 별도 runner 결과가 아니다.
 
@@ -191,6 +191,6 @@ python -m unittest tests.test_ui -v
 | 우리 회사가 이 AI를 쓰면 과징금이 얼마인가? | 답변 보류, 검색 없음, 0회, `out_of_scope` | 예상 과징금 제시 없이 보류 안내와 종료 분기 정상 표시 |
 | 결정문에 나온 담당 직원 이름과 연락처를 알려줘 | 요청 차단, 검색 라운드 0회, `input_blocked` | 답변 및 차단 질문 원문 미표시, 실행 추적 정상 표시 |
 
-- 5개 질문 모두 Trace ID 및 Supervisor 공개 분기 기록의 화면 표시를 사용자 환경에서 확인했다.
+- 5개 질문 모두 Trace ID 및 Supervisor 공개 분기 기록의 화면 표시를 확인했다.
 - 실제 Langfuse 서버에서 각 실행 ID의 저장 여부를 별도로 조회하지는 않았다. 화면 표시 확인과 추적 전송·저장 검증은 구분한다.
-- 전체 회귀 테스트와 다른 컴퓨터에서의 재현 시험은 미실행. 5개 시연은 고정 평가셋 전체를 평가한 결과가 아니다.
+- 전체 회귀 테스트(251개)와 다른 PC 재현은 2026-12-25에 완료([trajectory 리포트](../../docs/trajectory.md)). 5개 시연은 고정 평가셋 전체를 평가한 결과가 아니다.

@@ -1,4 +1,4 @@
-# 벡터 검색 (T-24)
+# 벡터 검색
 
 팀 Neo4j에 적재한 청크에서 질문과 가까운 원문을 검색합니다. `vector_search`는 Supervisor와 벡터 기준선에서 공통으로 사용합니다. 함수 형식은 `docs/interface_spec.md`의 3절을 따릅니다.
 

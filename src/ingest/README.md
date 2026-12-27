@@ -2,13 +2,13 @@
 
 ## 문서 적재
 
-VS Code에서 팀 저장소를 열고, 터미널의 현재 폴더를 저장소 루트로 맞춥니다. Python 3.10 이상과 `uv`를 사용합니다. 수림님이 원장 반영을 알리면 로컬 `main`에서 `git pull --ff-only origin main`을 실행해 반영된 원장과 원문을 함께 받습니다.
+VS Code에서 팀 저장소를 열고, 터미널의 현재 폴더를 저장소 루트로 맞춥니다. Python 3.10 이상과 `uv`를 사용합니다. 원장이 `main`에 반영되면 로컬 `main`에서 `git pull --ff-only origin main`을 실행해 반영된 원장과 원문을 함께 받습니다.
 
 | 명령 | 확인하는 내용 |
 |---|---|
 | `uv run src/ingest/documents.py check` | 로컬 `.env` 설정으로 지정한 Neo4j DB에서 `RETURN 1` 실행. OpenAI에 고정 테스트 문장 한 건을 보내 응답 모델과 1,536차원 확인. 결과는 각각 표시. |
 | `python src/ingest/documents.py plan` | 출처 원장의 검색 대상 31건과 원문의 본문 해시를 대조하고 문서별 청크 수 확인. Neo4j나 OpenAI 호출 없음. |
-| `uv run src/ingest/documents.py load` | **수림님이 원본과 수집 원장을 확정한 뒤 실행.** 원장 해시 대조, 임베딩, 문서·청크 적재, 벡터 인덱스 상태 확인. |
+| `uv run src/ingest/documents.py load` | **원본과 수집 원장을 확정한 뒤 실행.** 원장 해시 대조, 임베딩, 문서·청크 적재, 벡터 인덱스 상태 확인. |
 
 ## 환경 점검
 
@@ -33,7 +33,7 @@ VS Code에서 팀 저장소를 열고, 터미널의 현재 폴더를 저장소 �
 
 ## 그래프 관계 적재
 
-문서와 청크 적재가 끝나고 수림님이 메타 검수를 완료하면 진행합니다. `graph.py`와 `documents.py`를 같은 `src/ingest/` 폴더에 두고, 최신 `main`의 `data/`와 `docs/`를 사용합니다. 문서 적재에서 사용한 팀 Neo4j 설정을 저장소 루트의 `.env`에서 읽습니다.
+문서와 청크 적재, 메타 검수가 끝나면 진행합니다. `graph.py`와 `documents.py`를 같은 `src/ingest/` 폴더에 두고, 최신 `main`의 `data/`와 `docs/`를 사용합니다. 문서 적재에서 사용한 팀 Neo4j 설정을 저장소 루트의 `.env`에서 읽습니다.
 
 ### Windows에서 Aura 인증서 확인
 
