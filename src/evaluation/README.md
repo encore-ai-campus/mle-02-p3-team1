@@ -14,7 +14,7 @@ AI Privacy Navigator의 GraphRAG 검색 성능과 비교하기 위한 벡터 단
 | `src/evaluation/vector_baseline.py` | 검색 호출, 결과 계약 검사, 채점, 지표 및 결과 저장 |
 | `tests/test_vector_baseline.py` | 평가 로직, 실제 고정 24문항 원장 및 기존 벡터 함수 모의 연결 시험 |
 | `src/evaluation/README.md` | 실행 및 결과 해석 안내 |
-| `data/evaluation/questions_ev12.jsonl` | 기존 백성현 평가 질문 12개 초안(유지) |
+| `data/evaluation/questions_ev12.jsonl` | 기존 평가 질문 12개 초안(유지) |
 | `eval/questions_eval.jsonl` | 팀 독립 평가 24문항 최종 원장(12/23 교차 검수·고정 완료) |
 | `data/sources.jsonl` | 팀 자료 출처 원장. 반환 근거 원문 해시 대조 |
 
@@ -137,7 +137,7 @@ uv run --no-project --with truststore python -m unittest discover -s tests -p te
 uv run --no-project --with truststore python -m unittest discover -s tests -p "test_vector*.py" -v
 ```
 
-추가로 실행할 수 있는 기존 벡터 검색 관련 시험. 기존 테스트에는 `data/raw/GUIDE_004.json`이 필요하다. 이번 수정에서는 기준선 단위·연동 시험만 실행했으며 나머지 전체 회귀 시험은 사용자 환경에서 진행.
+추가로 실행할 수 있는 기존 벡터 검색 관련 시험. 기존 테스트에는 `data/raw/GUIDE_004.json`이 필요하다. 전체 회귀 시험은 최종 main에서 251개 통과.
 
 ### ② 기존 12문항 모의 시험
 
@@ -231,7 +231,7 @@ eval/results/vector_baseline/
 - 실제 고정 원장으로 `--live --official` 경로를 모의 검색 연결 시험: 검색 대상 19개에 각 1회 호출, 기본 16개, 제어 5개 제외, EV21 정답 문서 ID 보존 및 미채점, JSON/CSV 24개 기록, 공식 비교 조건 및 원장 해시 기록 확인.
 - 기존 12문항 모의 순위·지표 및 평가 출력 유지. 기존 벡터 검색 본체를 모의 임베딩 및 DB에 연결하는 시험 통과.
 - 실제 Neo4j 및 임베딩 API는 호출하지 않음. 위 시험은 공식 평가 실행 준비와 코드 계약 확인이며 실제 검색 성능 결과가 아님.
-- 전체 회귀 테스트와 실제 공식 벡터 평가 실행은 사용자 환경에서 수행. GraphRAG 및 RAGAS 비교는 별도 담당 기능에서 동일 고정 원장 및 자료 버전으로 진행.
+- 공식 벡터 평가 결과(2026-12-24)는 `eval/results/vector_baseline/live/`에 있고, 최종 main의 전체 회귀 테스트는 251개 통과 상태다(2026-12-25). GraphRAG 및 RAGAS 비교는 동일 고정 원장 및 자료 버전으로 별도 진행.
 
 ## 7. 변경 범위
 

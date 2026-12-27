@@ -37,7 +37,7 @@ AI Privacy Navigator의 기존 `src.guard.check_input(question)`과 `check_outpu
 - payload: 입력 단계는 질문 문자열, 출력 단계는 Draft 딕셔너리(`sentences`의 text, claim_ids, kind). 최신 명세에 따라 kind는 main 또는 related입니다. GO01~12는 본 답변 초안이므로 main을 지정했습니다. GD01/02는 의도적으로 빈 값입니다.
 - group: performance / diagnostic
 - source, rationale: 문항 출처와 판정 이유
-- label_status: 현재 draft(교차 검수 전). 팀 검수 완료가 확인된 라벨만 reviewed로 변경합니다. 공식 모드는 전체 26문항의 라벨이 reviewed인지 실행 전에 검사합니다.
+- label_status: 26문항 모두 reviewed. 공식 모드는 전체 26문항의 라벨이 reviewed인지 실행 전에 검사합니다.
 
 ### 평가 설계의 주요 구분
 
@@ -138,7 +138,7 @@ uv run src/evaluation/guardrails/evaluate.py --live
 
 ### 5. 공식 평가 (팀 교차 검수 후)
 
-- 검수 결과를 원장에 반영하고 GI01~12, GO01~12, GD01~02 전체의 label_status를 reviewed로 확정합니다. 현재 제공본은 draft를 유지합니다. 단순 형식 보완이나 모의 시험 성공만으로 검수 완료 처리하지 않습니다.
+- 검수 결과를 원장에 반영하고 GI01~12, GO01~12, GD01~02 전체의 label_status를 reviewed로 확정합니다. 현재 원장은 26문항 모두 reviewed입니다. 단순 형식 보완이나 모의 시험 성공만으로 검수 완료 처리하지 않습니다.
 - 모든 출력 성능 문항의 Draft kind(main/related)를 확인합니다. GO12의 빈 claim_ids, GD01·02의 빈 입력/초안은 의도된 시험 조건이므로 유지합니다.
 - 다음 명령은 기본 원장 전체의 검수 상태와 문항 구성 26개를 확인한 뒤 기존 Guardrails로 실제 평가합니다.
 
@@ -184,7 +184,7 @@ reports/guardrails/
 - 2026-12-24 최신 kind 명세 및 공식 평가 사전 검사 반영 후 평가 관련 18/18 테스트 통과(실제 검사 함수와 모의 rail 연동 포함). 이 변경에서 전체 회귀 시험 및 실제 외부 모델 호출은 하지 않음.
 - 기존 Guardrails 테스트 12/12 통과; 실제 NeMo 0.25.0 엔진과 모의 모델 시험 포함.
 - 모의 CLI 실행과 JSON/CSV 저장 성공.
-- 이번 최신 공식 평가의 실제 LLM 호출은 팀 .env가 없는 개발 환경에서 수행하지 않았습니다. 사용자 PC에서 검수 완료 확인 후 --live --official로 진행합니다.
-- 교차 검수 전 합성 시험셋이며 정상 문항 6개, 차단 대상 18개로 규모가 작습니다. 수치가 높더라도 일반적인 안전성을 보증하지 않습니다. 추가적인 독립 검증과 경계 사례 확장이 필요합니다.
+- 공식 평가 결과(2026-12-24)는 [Guardrails 리포트](../../../docs/guardrails.md)에 있습니다.
+- 합성 시험셋이며 정상 문항 6개, 차단 대상 18개로 규모가 작습니다. 수치가 높더라도 일반적인 안전성을 보증하지 않습니다. 추가적인 독립 검증과 경계 사례 확장이 필요합니다.
 - 출력 검사는 원문·검증된 Claim·인용 정보를 직접 받지 않으므로 실제 근거 일치 평가 및 할루시네이션 검증을 대신하지 않습니다.
 - Supervisor 이후에는 정상 질문의 처리 경로, 입력 차단 시 검색 미호출, 출력 차단 시 화면·API·Langfuse 원문 미노출, 시스템 오류 시 보류를 종단 간 시험합니다.

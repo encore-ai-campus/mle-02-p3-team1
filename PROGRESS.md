@@ -66,7 +66,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - [x] M8 Streamlit 화면 가독성 개선·맥 실행 오류 수정 | 12/26
 - [x] M8 README 확정 | 12/26
 - [x] M8 다른 컴퓨터에서 설치·실행·평가 재현 | 12/26
-- [ ] M8 발표 자료, 시연 리허설 | 12/27
+- [x] M8 발표 자료, 시연 리허설 | 12/27
 
 ## 일지
 
@@ -75,6 +75,9 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - RAGAS 0점 9문항의 판정 결과와 사건명 재채점 해석을 보완.
 - README의 화면 사용법, 역할, 맥 인증서 안내를 개선된 화면 기준으로 수정.
 - 추가 확인 질문 뒤 시연 버튼 표시 오류와 데모 유형 변경 시 이전 답변이 남는 문제 수정, 화면 단위 테스트 27개 통과 확인.
+- Guardrails·Trajectory 리포트와 기능별 README 8개의 오래된 표기를 최종 기준으로 정정.
+- 12/25 다른 PC 재현 로그를 바탕으로 실행 결과와 재현 범위 반영.
+- 발표 자료와 대본 정리, 시연 영상 녹화 및 리허설.
 
 ### 12/26
 - 아키텍처·함수 명세·그래프 스키마 문서와 환경 설정 예시를 최종 코드 기준으로 정정.
@@ -139,6 +142,7 @@ AI Privacy Navigator · 1팀 노드플로우 · 발표 12/28
 - README.md
 - requirements.txt
 - .env.example
+- .streamlit/config.toml
 - docs/architecture.md
 - docs/data_collection_guide.md
 - docs/graph_schema.md
