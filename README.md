@@ -2,6 +2,15 @@
 
 **GraphRAG 기반 AI 서비스 개인정보보호 리스크 검토 지원 시스템**
 
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-Supervisor-1C3C3C?logo=langchain&logoColor=white)
+![Neo4j](https://img.shields.io/badge/Neo4j-GraphRAG-4581C3?logo=neo4j&logoColor=white)
+![OpenAI](https://img.shields.io/badge/OpenAI-LLM%20%2F%20Embedding-412991)
+![NeMo Guardrails](https://img.shields.io/badge/NeMo_Guardrails-Safety-76B900?logo=nvidia&logoColor=white)
+![RAGAS](https://img.shields.io/badge/RAGAS-Evaluation-5B5BD6)
+![Langfuse](https://img.shields.io/badge/Langfuse-Tracing-E11D48)
+![Streamlit](https://img.shields.io/badge/Streamlit-UI-FF4B4B?logo=streamlit&logoColor=white)
+
 ## 핵심 결과
 
 | 확인한 내용 | 결과 |
@@ -22,11 +31,30 @@ Faithfulness 평균 0.2656과 0점 문항 분석은 10-3절, 남은 한계는 13
 
 ## 1. 프로젝트 소개
 
-기업이 외부 AI 서비스를 도입하거나 운영할 때 참고할 수 있는 개인정보보호 위반 사례와 관련 근거를 제공하는 질의응답 시스템이다.
+외부 AI 서비스를 도입하려는 기업이 미리 확인할 개인정보 보호 항목과 실제 처분 사례를, 개인정보보호위원회 결정문과 공식 안내서의 원문 근거와 함께 알려 주는 질의응답 시스템이다.
 
-벡터 검색은 문서의 의미적 유사성을 기반으로 정보를 검색하지만, 하나의 결정문에 여러 위반 행위와 처분이 포함된 경우 각각의 관계를 정확하게 파악하기 어렵다.
+### 배경
 
-본 프로젝트는 벡터 검색과 지식 그래프를 결합하여 이러한 한계를 보완하고, 검증 가능한 근거에 기반한 답변을 제공하는 것을 목표로 한다. 개별 기업의 위법 여부나 예상 처분 금액은 판단하지 않으며, 개별 사건의 결과를 다른 사건에 그대로 적용하지 않는다.
+고객 상담 기록이나 업무 자료를 외부 AI 서비스에 넣으면 개인정보가 해외로 이전되거나 AI 학습에 쓰일 수 있다. 무엇이 문제가 되고 어떤 처분을 받는지는 결정문에 나와 있지만, 분량이 길고 한 건에 여러 위반과 처분이 함께 들어 있어 담당자가 직접 찾기 어렵다.
+
+### 해결하려는 문제
+
+틱톡 결정문에는 과징금 103억 600만 원이 나온다. 이 금액은 행태정보 수집·이용 위반에 대한 것이고, 같은 결정문의 개인정보 국외이전 위반에는 과징금이 부과되지 않았다. 비슷한 문장만 찾는 검색은 "국외이전 위반으로 103억 600만 원"이라고 잘못 답할 수 있다.
+
+이 프로젝트는 위반과 처분의 관계를 지식 그래프로 연결하고 벡터 검색과 결합해, 질문한 위반에 해당하는 처분만 근거와 함께 답한다.
+
+### 서비스 범위
+
+| 구분 | 내용 |
+|---|---|
+| 대상 | 외부 AI 서비스를 도입·운영하려는 기업의 담당자 |
+| 다루는 쟁점 | 개인정보 국외이전, AI 학습·재이용 |
+| 답하는 것 | 도입 전 확인 항목, 비슷한 사례의 위반 판단과 처분, 문장별 원문 출처 |
+| 답하지 않는 것 | 개별 기업의 위법 여부, 예상 처분 금액, 법령 해석 |
+| 검색 자료 | 결정문 21건, 안내서 2건, FAQ 8건 |
+| 수록 사례 | 해외: 딥시크, 틱톡, 테무 등 / 국내: 이루다, 쿠팡, 네이버, SK텔레콤 등 |
+
+국내 사례 중 그래프에 연결한 것은 이루다이며, 나머지는 원문 검색에 사용한다. 개별 사건의 결과를 다른 사건에 그대로 적용하지 않는다.
 
 ## 2. 주요 기능
 
